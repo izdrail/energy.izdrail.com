@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -13,21 +14,21 @@ import (
 // broken simulates the user's report: daemon down and CPU counters unreadable, until fixed.
 type broken struct {
 	*preview
-	up, cpuOK bool
+	up, cpuOK atomic.Bool
 }
 
 func (b *broken) Snapshot() (tracker.Snapshot, bool) {
-	if !b.up {
+	if !b.up.Load() {
 		return tracker.Snapshot{State: tracker.Idle}, false
 	}
 	return b.preview.Snapshot()
 }
-func (b *broken) StartDaemon() error  { b.up = true; return nil }
-func (b *broken) FixCPUAccess() error { b.cpuOK = true; return nil }
-func (b *broken) CPUFixNeeded() bool  { return !b.cpuOK }
+func (b *broken) StartDaemon() error  { b.up.Store(true); return nil }
+func (b *broken) FixCPUAccess() error { b.cpuOK.Store(true); return nil }
+func (b *broken) CPUFixNeeded() bool  { return !b.cpuOK.Load() }
 func (b *broken) Control(c string) error {
-	if !b.up {
-		b.up = true // production Control auto-starts the daemon
+	if !b.up.Load() {
+		b.up.Store(true) // production Control auto-starts the daemon
 	}
 	return b.preview.Control(c)
 }
@@ -47,9 +48,11 @@ func TestDashboardOneClickFixes(t *testing.T) {
 	}
 	shot(t, w.Window(), "fix_before")
 	test.Tap(w.dash.startSvc)
+	w.dash.fixWG.Wait()
 	test.Tap(w.dash.fixCPU)
+	w.dash.fixWG.Wait()
 	deadline := time.Now().Add(2 * time.Second)
-	for time.Now().Before(deadline) && !(b.up && b.cpuOK) {
+	for time.Now().Before(deadline) && !(b.up.Load() && b.cpuOK.Load()) {
 		time.Sleep(20 * time.Millisecond)
 	}
 	w.Refresh()

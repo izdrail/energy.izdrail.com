@@ -102,7 +102,11 @@ func (b *ClientBackend) Rates() *pricing.Rates {
 	r, _ := pricing.SnapshotRates()
 	return r
 }
-func (b *ClientBackend) Warnings() []string { return b.Warns }
+func (b *ClientBackend) Warnings() []string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return append([]string(nil), b.Warns...)
+}
 
 // StartDaemon starts the background service if it is down (GUI "Start background service").
 func (b *ClientBackend) StartDaemon() error { return EnsureDaemon(b.Sock, 6*time.Second) }
@@ -112,13 +116,16 @@ func (b *ClientBackend) FixCPUAccess() error {
 	if err := FixCPUAccess(b.Sock); err != nil {
 		return err
 	}
-	_, b.Warns = DiscoverSensors("/sys/class/powercap")
+	_, warns := DiscoverSensors("/sys/class/powercap")
+	b.mu.Lock()
+	b.Warns = warns
+	b.mu.Unlock()
 	return nil
 }
 
 // CPUFixNeeded is true when RAPL zones exist but this user cannot read them.
 func (b *ClientBackend) CPUFixNeeded() bool {
-	for _, w := range b.Warns {
+	for _, w := range b.Warnings() {
 		if strings.HasPrefix(w, "CPU RAPL unreadable") {
 			return true
 		}

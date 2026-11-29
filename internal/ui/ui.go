@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image/color"
 	"sort"
+	"sync"
 	"time"
 
 	"fyne.io/fyne/v2"
@@ -127,6 +128,7 @@ type Fixer interface {
 }
 
 type dashboard struct {
+	fixWG                           sync.WaitGroup
 	startSvc, fixCPU                *widget.Button
 	controls                        *fyne.Container
 	be                              Backend
@@ -181,9 +183,11 @@ func (d *dashboard) fix(f func(Fixer) error) {
 		return
 	}
 	d.warn.SetText("Working...")
+	d.fixWG.Add(1)
 	go func() {
 		err := f(fx)
 		fyne.Do(func() {
+			defer d.fixWG.Done()
 			if err != nil {
 				d.warn.SetText("Fix failed: " + err.Error())
 				return
