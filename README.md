@@ -2,6 +2,12 @@
 
 Linux desktop app that records CPU and GPU energy use in the background, prices it at your UK tariff, and shows per-session, hourly, daily and lifetime usage, plus a European household price comparison.
 
+## Screenshot
+
+**PREVIEW: simulated sensors, not hardware readings.** This is the real Fyne dashboard rendered by the GUI acceptance test, using synthetic CPU/GPU samples and session history. It does not show personal usage, validate hardware accuracy, or establish a current electricity tariff.
+
+![Energy Tracker dashboard preview with simulated CPU and GPU energy, cost, power and sensor status](docs/screenshots/dashboard.png)
+
 ## Download
 
 Release assets (`.tar.gz`, Fedora `.rpm`, `SHA256SUMS.txt`) are published on the GitHub Releases page once a `v*` tag is pushed: https://github.com/izdrail/energy.izdrail.com/releases. The repo is private, so downloads need a signed-in GitHub account with access. A download page is in `docs/index.html`.
