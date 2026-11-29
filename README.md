@@ -2,6 +2,10 @@
 
 Linux desktop app that records CPU and GPU energy use in the background, prices it at your UK tariff, and shows per-session, hourly, daily and lifetime usage, plus a European household price comparison.
 
+## Download
+
+Release assets (`.deb`, `.tar.gz`, `SHA256SUMS.txt`) are published on the GitHub Releases page once a `v*` tag is pushed: https://github.com/izdrail/energy.izdrail.com/releases. The repo is private, so downloads need a signed-in GitHub account with access. A download page is in `docs/index.html`.
+
 ## Status (read this first)
 
 - Built and unit-tested in CI. The GUI is verified with a headless renderer and **simulated sensors** (screenshots in `docs/screenshots` are PREVIEW, not hardware readings).
