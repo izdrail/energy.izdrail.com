@@ -15,7 +15,6 @@ h2{margin-top:40px}
 <h1>Energy Tracker</h1>
 <p class="lead">See what your CPU and GPU cost to run. Records energy in the background, prices it at your UK tariff, and charts it by hour, day and session.</p>
 
-<a class="btn" href="https://github.com/izdrail/energy.izdrail.com/releases/download/v0.1.1/energy-tracker_0.1.1_amd64.deb">Download for Debian / Ubuntu (.deb)</a>
 <a class="btn alt" href="https://github.com/izdrail/energy.izdrail.com/releases/download/v0.1.1/energy-tracker-0.1.1-linux-amd64.tar.gz">Portable (.tar.gz)</a>
 <a class="btn alt" href="https://github.com/izdrail/energy.izdrail.com/releases/latest">Fedora RPM (release assets)</a>
 <a class="btn alt" href="https://github.com/izdrail/energy.izdrail.com/releases/latest">All releases</a>
@@ -26,8 +25,8 @@ Real-hardware validation has not been done yet: treat the numbers as unvalidated
 </div>
 
 <h2>Install</h2>
-<p><code>sudo apt install ./energy-tracker_0.1.1_amd64.deb</code>, then <code>systemctl --user enable --now energy-tracker</code> and open "Energy Tracker". Fedora: download the RPM from the release assets, run <code>sudo dnf install ./energy-tracker-*.rpm</code>, then enable the same user service. Portable: extract the tarball and run <code>./install.sh</code> (no root).</p>
-<p>CPU energy needs read access to the RAPL counters; see "Permissions" in the README.</p>
+<p>Fedora: download the RPM from the release assets, run <code>sudo dnf install ./energy-tracker-*.rpm</code>, then open Energy Tracker: it starts its background service itself. Portable: extract the tarball and run <code>./install.sh</code> (no root).</p>
+<p>CPU energy needs read access to the RAPL counters; the dashboard shows a "Fix CPU access" button that sets it up after an admin-password prompt (see "Permissions" in the README).</p>
 
 <h2>Screens (preview with simulated sensors)</h2>
 <img src="screenshots/dashboard.png" alt="Dashboard">

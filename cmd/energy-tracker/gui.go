@@ -19,6 +19,8 @@ func runGUI() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	// Make the GUI work out of the box: start the background service if it is not running.
+	go func() { _ = eapp.EnsureDaemon(be.Sock, 6*time.Second) }()
 	a := app.NewWithID("com.izdrail.energytracker")
 	w := ui.New(a, be)
 	// Closing the window hides it; tracking continues in the background service.

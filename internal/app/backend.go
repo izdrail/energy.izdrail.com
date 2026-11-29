@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -59,7 +60,13 @@ func (b *ClientBackend) Snapshot() (tracker.Snapshot, bool) {
 func (b *ClientBackend) Control(cmd string) error {
 	r, err := ipc.Call(b.Sock, cmd)
 	if err != nil {
-		return errors.New("background service is not running (systemctl --user start energy-tracker)")
+		if e := EnsureDaemon(b.Sock, 5*time.Second); e != nil {
+			return e
+		}
+		r, err = ipc.Call(b.Sock, cmd)
+		if err != nil {
+			return errors.New("background service is not running (systemctl --user start energy-tracker)")
+		}
 	}
 	if !r.OK {
 		return errors.New(r.Err)
@@ -95,7 +102,29 @@ func (b *ClientBackend) Rates() *pricing.Rates {
 	r, _ := pricing.SnapshotRates()
 	return r
 }
-func (b *ClientBackend) Warnings() []string       { return b.Warns }
+func (b *ClientBackend) Warnings() []string { return b.Warns }
+
+// StartDaemon starts the background service if it is down (GUI "Start background service").
+func (b *ClientBackend) StartDaemon() error { return EnsureDaemon(b.Sock, 6*time.Second) }
+
+// FixCPUAccess grants this user read access to the RAPL counters (polkit prompt) and restarts the daemon.
+func (b *ClientBackend) FixCPUAccess() error {
+	if err := FixCPUAccess(b.Sock); err != nil {
+		return err
+	}
+	_, b.Warns = DiscoverSensors("/sys/class/powercap")
+	return nil
+}
+
+// CPUFixNeeded is true when RAPL zones exist but this user cannot read them.
+func (b *ClientBackend) CPUFixNeeded() bool {
+	for _, w := range b.Warns {
+		if strings.HasPrefix(w, "CPU RAPL unreadable") {
+			return true
+		}
+	}
+	return false
+}
 func (b *ClientBackend) Now() time.Time           { return time.Now() }
 func (b *ClientBackend) Location() *time.Location { return time.Local }
 

@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -26,7 +27,19 @@ func main() {
 	if err != nil {
 		log.Fatalf("config: %v", err)
 	}
+	if _, err := os.Stat(cfgPath); os.IsNotExist(err) && cmd != "rapl-setup" {
+		_ = config.Save(cfgPath, cfg) // first run: persist the UK defaults (GBP, Ofgem price cap reference)
+	}
 	switch cmd {
+	case "rapl-setup": // run as root by the GUI through pkexec
+		uid := -1
+		if len(os.Args) > 2 {
+			uid, _ = strconv.Atoi(os.Args[2])
+		}
+		if err := app.RAPLSetup(uid); err != nil {
+			log.Fatal(err)
+		}
+		fmt.Println("CPU energy counters are now readable by uid", uid)
 	case "daemon":
 		sensors, warns := app.DiscoverSensors("/sys/class/powercap")
 		for _, w := range warns {
@@ -65,7 +78,7 @@ func main() {
 	case "gui":
 		runGUI()
 	default:
-		fmt.Fprintln(os.Stderr, "usage: energy-tracker [daemon|gui|probe|export]")
+		fmt.Fprintln(os.Stderr, "usage: energy-tracker [daemon|gui|probe|export|rapl-setup UID]")
 		os.Exit(2)
 	}
 }

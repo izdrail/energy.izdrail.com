@@ -119,7 +119,16 @@ func big(s string, size float32, col color.Color) *canvas.Text {
 	return t
 }
 
+// Fixer is optionally implemented by the production backend for one-click repairs.
+type Fixer interface {
+	StartDaemon() error
+	FixCPUAccess() error
+	CPUFixNeeded() bool
+}
+
 type dashboard struct {
+	startSvc, fixCPU                *widget.Button
+	controls                        *fyne.Container
 	be                              Backend
 	content                         fyne.CanvasObject
 	total, cost, cpuW, gpuW, allW   *canvas.Text
@@ -151,7 +160,12 @@ func newDashboard(be Backend) *dashboard {
 	})
 	d.stop = widget.NewButtonWithIcon("Stop", theme.MediaStopIcon(), func() { d.do("stop") })
 	d.start.Importance = widget.HighImportance
-	controls := container.NewHBox(d.start, d.pause, d.stop, layout.NewSpacer(), d.status)
+	d.startSvc = widget.NewButtonWithIcon("Start background service", theme.MediaPlayIcon(), func() { d.fix(func(f Fixer) error { return f.StartDaemon() }) })
+	d.fixCPU = widget.NewButtonWithIcon("Fix CPU access", theme.WarningIcon(), func() { d.fix(func(f Fixer) error { return f.FixCPUAccess() }) })
+	d.startSvc.Hide()
+	d.fixCPU.Hide()
+	d.controls = container.NewHBox(d.start, d.pause, d.stop, d.startSvc, d.fixCPU, layout.NewSpacer(), d.status)
+	controls := d.controls
 	power := container.NewGridWithColumns(3,
 		card("CPU power", d.cpuW), card("GPU power", d.gpuW), card("CPU + GPU power", d.allW))
 	main := container.NewGridWithColumns(2,
@@ -159,6 +173,24 @@ func newDashboard(be Backend) *dashboard {
 		card("Cost this session", container.NewVBox(d.cost, d.elapsed, d.note)))
 	d.content = container.NewVScroll(container.NewVBox(controls, main, power, card("Lifetime", d.life), card("Sensor status", d.warn)))
 	return d
+}
+
+func (d *dashboard) fix(f func(Fixer) error) {
+	fx, ok := d.be.(Fixer)
+	if !ok {
+		return
+	}
+	d.warn.SetText("Working...")
+	go func() {
+		err := f(fx)
+		fyne.Do(func() {
+			if err != nil {
+				d.warn.SetText("Fix failed: " + err.Error())
+				return
+			}
+			d.refresh()
+		})
+	}()
 }
 
 func (d *dashboard) do(cmd string) {
@@ -221,7 +253,7 @@ func (d *dashboard) refresh() {
 	if cfg.TariffPence > 0 {
 		d.note.SetText(fmt.Sprintf("Tariff %.2f p/kWh (energy only, standing charge excluded)", cfg.TariffPence))
 	} else if ref, ok := pricing.UKReference(d.be.Now()); ok {
-		d.note.SetText(fmt.Sprintf("No tariff set: using Ofgem price cap reference %.2f p/kWh (typical default tariff). Enter your own in Settings.", ref.PencePerKWh))
+		d.note.SetText(fmt.Sprintf("UK prices set automatically: Ofgem price cap %.2f p/kWh (typical default tariff). Enter your own in Settings.", ref.PencePerKWh))
 	} else {
 		d.note.SetText("No tariff set: costs show 0. Set your p/kWh in Settings.")
 	}
@@ -242,6 +274,19 @@ func (d *dashboard) refresh() {
 		lines = []string{"No sensors configured."}
 	}
 	d.warn.SetText(joinLines(lines))
+	if fx, ok := d.be.(Fixer); ok {
+		if up {
+			d.startSvc.Hide()
+		} else {
+			d.startSvc.Show()
+		}
+		if fx.CPUFixNeeded() {
+			d.fixCPU.Show()
+		} else {
+			d.fixCPU.Hide()
+		}
+		d.controls.Refresh()
+	}
 	d.start.Disable()
 	d.pause.Disable()
 	d.stop.Disable()

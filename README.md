@@ -4,7 +4,7 @@ Linux desktop app that records CPU and GPU energy use in the background, prices 
 
 ## Download
 
-Release assets (`.deb`, `.tar.gz`, `SHA256SUMS.txt`) are published on the GitHub Releases page once a `v*` tag is pushed: https://github.com/izdrail/energy.izdrail.com/releases. The repo is private, so downloads need a signed-in GitHub account with access. A download page is in `docs/index.html`.
+Release assets (`.tar.gz`, Fedora `.rpm`, `SHA256SUMS.txt`) are published on the GitHub Releases page once a `v*` tag is pushed: https://github.com/izdrail/energy.izdrail.com/releases. The repo is private, so downloads need a signed-in GitHub account with access. A download page is in `docs/index.html`.
 
 ## Status (read this first)
 
@@ -59,10 +59,11 @@ Package: `sudo apt install ./energy-tracker_0.1.0_amd64.deb`, then `systemctl --
 
 ## Permissions (CPU energy)
 
-Linux restricts `energy_uj` to root (a response to the PLATYPUS power side-channel). Without access the app shows "CPU RAPL unreadable". Options:
+Linux restricts `energy_uj` to root (a response to the PLATYPUS power side-channel). Without access the app shows "CPU RAPL unreadable" and a **Fix CPU access** button on the dashboard. The button asks for your admin password (polkit/pkexec), then runs `energy-tracker rapl-setup <your uid>` as root: it writes `/etc/tmpfiles.d/energy-tracker-rapl.conf` (top-level `intel-rapl:N` / `amd-rapl:N` counters only, owned by your user, mode 0400), applies it immediately and restarts the daemon. No re-login needed. Undo: delete that file and reboot. Manual alternative: `sudo energy-tracker rapl-setup $(id -u)`. Never run the GUI as root.
 
-1. Opt in: create group `energytracker`, add your user, install `energy-tracker-rapl.conf` into `/etc/tmpfiles.d/`, reboot. This makes the counters readable to that group on this machine. Remove the file to undo.
-2. Run the daemon as root (not recommended).
+## Background service
+
+The GUI starts the daemon itself when it is not running (`systemctl --user start energy-tracker`, falling back to a detached `energy-tracker daemon`). The dashboard also has a **Start background service** button. `install.sh` enables the user service at login.
 
 ## Configuration
 
