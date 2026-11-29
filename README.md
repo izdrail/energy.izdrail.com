@@ -73,3 +73,46 @@ Linux restricts `energy_uj` to root (a response to the PLATYPUS power side-chann
 - Settings changes to tariff/interval need a service restart to apply to the running daemon.
 - The daemon reads whole-package CPU energy only; GPU memory/board overheads beyond what nvidia-smi reports are not included.
 - Whole-machine consumption (PSU losses, display, drives) is out of scope: this tracks CPU + GPU only.
+
+## Fedora
+
+Fedora packages are built natively in `fedora:latest`. Install the RPM with
+`sudo dnf install ./energy-tracker-*.x86_64.rpm`. The portable tarball is also an
+option, but its glibc and graphics-library requirements must match the host.
+The RPM declares OpenGL/X11/XWayland and Wayland runtime libraries. On a Wayland
+desktop the current Fyne build uses XWayland; install your desktop's XWayland
+support. NVIDIA's `nvidia-smi` comes from your chosen driver stack and is optional.
+Do not install a random NVIDIA package just to satisfy this app.
+
+Enable background tracking in your logged-in session:
+`systemctl --user enable --now energy-tracker.service`.
+The RPM does not start a service or enable lingering automatically. Remove with
+`sudo dnf remove energy-tracker`; your per-user data remains untouched. Disable
+the user service before removal. The tarball's install/uninstall scripts target
+`~/.local` and are separate from the system RPM installation.
+
+### Optional RAPL permissions on Fedora
+
+Only opt in if you accept granting local users in a dedicated group access to
+CPU energy counters (power side-channel implications):
+
+```
+sudo groupadd -f energytracker
+sudo usermod -aG energytracker "$USER"
+sudo cp /usr/share/doc/energy-tracker/energy-tracker-rapl.conf.example /etc/tmpfiles.d/energy-tracker-rapl.conf
+sudo systemd-tmpfiles --create /etc/tmpfiles.d/energy-tracker-rapl.conf
+```
+
+Log out/in for group membership. Sensor paths depend on hardware; inspect
+`energy-tracker probe` and `/sys/class/powercap` before adapting the example.
+No permissions are changed by package install. Remove the opt-in rule and reboot
+to undo permissions. Never run the GUI as root just to read RAPL.
+
+SELinux: keep enforcing enabled. A container smoke test does not establish that a
+real Fedora desktop policy permits every sensor or service action. If access is
+denied, inspect `journalctl --user -u energy-tracker` and ask an administrator to
+review matching AVCs with `sudo ausearch -m AVC -ts recent`. Do not disable SELinux,
+use broad allow rules or relabel sysfs. File a report with the denial and Fedora
+version, excluding private paths. Real Fedora tray, login/autostart, RAPL and GPU
+telemetry still require on-device acceptance; CI only checks packaging, missing-
+sensor behavior and software-rendered Xvfb GUI startup.

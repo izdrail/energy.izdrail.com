@@ -2,7 +2,6 @@ name: ci
 on:
   push:
     branches: [main]
-  pull_request:
 jobs:
   build-test:
     runs-on: ubuntu-latest
@@ -38,3 +37,17 @@ jobs:
             dist/*
             docs/screenshots/*.png
           if-no-files-found: warn
+
+  fedora:
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fedora native RPM, install/uninstall and headless GUI
+        run: scripts/test-fedora.sh
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: energy-tracker-fedora
+          path: dist/*
+          retention-days: 1

@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"sync"
 	"time"
@@ -30,6 +31,9 @@ type ClientBackend struct {
 }
 
 func NewClientBackend() (*ClientBackend, error) {
+	if err := os.MkdirAll(DataDir(), 0o755); err != nil {
+		return nil, err
+	}
 	st, err := store.Open(DBPath())
 	if err != nil {
 		return nil, err
@@ -37,6 +41,7 @@ func NewClientBackend() (*ClientBackend, error) {
 	p := filepath.Join(config.Dir(), "config.json")
 	cfg, err := config.Load(p)
 	if err != nil {
+		st.Close()
 		return nil, err
 	}
 	_, w := DiscoverSensors("/sys/class/powercap")

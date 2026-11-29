@@ -36,3 +36,22 @@ jobs:
         run: |
           gh release create "$TAG" dist/* --title "Energy Tracker $TAG" \
             --notes "CPU and GPU energy tracker for Linux. Real-hardware validation has not been done yet; see README. Verify downloads with SHA256SUMS.txt."
+
+  fedora-rpm:
+    needs: release
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test Fedora package
+        env:
+          TAG: ${{ github.ref_name }}
+        run: VERSION="${TAG#v}" scripts/test-fedora.sh
+      - name: Publish RPM and its checksums
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          dnf install -y gh
+          (cd dist && sha256sum *.rpm > SHA256SUMS-fedora.txt)
+          gh release upload "$TAG" dist/*.rpm dist/SHA256SUMS-fedora.txt
