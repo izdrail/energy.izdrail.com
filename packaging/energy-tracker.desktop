@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Energy Tracker
+Comment=CPU and GPU energy use and electricity cost
+Exec=/usr/bin/energy-tracker gui
+Terminal=false
+Categories=Utility;System;Monitor;

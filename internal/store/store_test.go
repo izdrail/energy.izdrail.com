@@ -3,6 +3,7 @@ package store
 import (
 	"math"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -85,5 +86,34 @@ func TestAggregateTariffChange(t *testing.T) {
 	}, loc, false)
 	if len(b) != 1 || math.Abs(b[0].CostPence-50) > 1e-9 {
 		t.Fatalf("%+v", b)
+	}
+}
+
+func TestPruneAndExport(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), "p.db"))
+	defer s.Close()
+	old := time.Unix(1_600_000_000, 0)
+	recent := time.Unix(1_700_000_000, 0)
+	for _, st := range []time.Time{old, recent} {
+		id, _ := s.NewSession(st, 20)
+		e := st.Add(time.Hour)
+		s.Flush(&Session{ID: id, Started: st, Ended: &e, LastSeen: e, CPUWh: 1, TariffPence: 20, CPUKind: "measured", GPUKind: "unavailable", State: "stopped"},
+			[]Sample{{SessionID: id, TS: e, Seconds: 3600, CPUWh: 1, TariffPence: 20}})
+	}
+	n, err := s.Prune(time.Unix(1_650_000_000, 0))
+	if err != nil || n != 1 {
+		t.Fatal(n, err)
+	}
+	ss, _ := s.Sessions(10)
+	if len(ss) != 1 || !ss[0].Started.Equal(recent) {
+		t.Fatal("wrong session survived")
+	}
+	smp, _ := s.Samples(time.Unix(0, 0), time.Unix(2_000_000_000, 0))
+	if len(smp) != 1 {
+		t.Fatal("orphan samples", len(smp))
+	}
+	var b strings.Builder
+	if err := s.ExportCSV(&b); err != nil || strings.Count(b.String(), "\n") != 2 || !strings.Contains(b.String(), "cpu_wh") {
+		t.Fatal(b.String(), err)
 	}
 }

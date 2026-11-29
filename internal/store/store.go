@@ -3,7 +3,10 @@ package store
 
 import (
 	"database/sql"
+	"encoding/csv"
 	"errors"
+	"io"
+	"strconv"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -188,3 +191,42 @@ func (s *Store) Lifetime() (cpu, gpu, cost float64, err error) {
 }
 
 var ErrNoSession = errors.New("no such session")
+
+// Prune deletes samples and closed sessions that ended before cutoff. Totals for pruned sessions
+// disappear from lifetime figures, so retention is opt-in (0 days = keep forever).
+func (s *Store) Prune(cutoff time.Time) (int64, error) {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec(`DELETE FROM samples WHERE session_id IN (SELECT id FROM sessions WHERE ended_at IS NOT NULL AND ended_at < ?)`, cutoff.Unix()); err != nil {
+		return 0, err
+	}
+	r, err := tx.Exec(`DELETE FROM sessions WHERE ended_at IS NOT NULL AND ended_at < ?`, cutoff.Unix())
+	if err != nil {
+		return 0, err
+	}
+	n, _ := r.RowsAffected()
+	return n, tx.Commit()
+}
+
+// ExportCSV writes one row per session.
+func (s *Store) ExportCSV(w io.Writer) error {
+	ss, err := s.Sessions(1 << 30)
+	if err != nil {
+		return err
+	}
+	cw := csv.NewWriter(w)
+	cw.Write([]string{"started", "ended", "active_seconds", "cpu_wh", "gpu_wh", "total_wh", "tariff_pence_per_kwh", "cost_pence", "cpu_kind", "gpu_kind", "state"})
+	for _, x := range ss {
+		end := ""
+		if x.Ended != nil {
+			end = x.Ended.UTC().Format(time.RFC3339)
+		}
+		f := func(v float64) string { return strconv.FormatFloat(v, 'f', 4, 64) }
+		cw.Write([]string{x.Started.UTC().Format(time.RFC3339), end, f(x.ActiveSeconds), f(x.CPUWh), f(x.GPUWh), f(x.TotalWh()), f(x.TariffPence), f(x.CostPence), x.CPUKind, x.GPUKind, x.State})
+	}
+	cw.Flush()
+	return cw.Error()
+}

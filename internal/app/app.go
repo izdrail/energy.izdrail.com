@@ -12,6 +12,7 @@ import (
 	"energy.izdrail.com/internal/config"
 	"energy.izdrail.com/internal/hw"
 	"energy.izdrail.com/internal/ipc"
+	"energy.izdrail.com/internal/pricing"
 	"energy.izdrail.com/internal/store"
 	"energy.izdrail.com/internal/tracker"
 )
@@ -57,9 +58,14 @@ func Run(ctx context.Context, cfg config.Config, sensors []hw.Sensor) error {
 	if n, err := st.RecoverOpen(); err == nil && n > 0 {
 		log.Printf("recovered %d unfinished session(s)", n)
 	}
+	if cfg.RetentionDays > 0 {
+		if n, err := st.Prune(time.Now().AddDate(0, 0, -cfg.RetentionDays)); err == nil && n > 0 {
+			log.Printf("retention: removed %d old session(s)", n)
+		}
+	}
 	tr := tracker.New(tracker.Config{
 		Sensors: sensors, Store: st,
-		TariffFn: func() float64 { return cfg.TariffPence },
+		TariffFn: func() float64 { return EffectiveTariff(cfg, time.Now()) },
 		MaxGap:   time.Duration(cfg.SampleSeconds*5) * time.Second,
 	})
 	sock := ipc.SocketPath()
@@ -87,4 +93,16 @@ func Run(ctx context.Context, cfg config.Config, sensors []hw.Sensor) error {
 			}
 		}
 	}
+}
+
+// EffectiveTariff is the user's own tariff, or the Ofgem price-cap reference for today when none
+// is set (UK default). It returns 0, never a guess, when neither is available.
+func EffectiveTariff(cfg config.Config, now time.Time) float64 {
+	if cfg.TariffPence > 0 {
+		return cfg.TariffPence
+	}
+	if ref, ok := pricing.UKReference(now); ok {
+		return ref.PencePerKWh
+	}
+	return 0
 }

@@ -9,18 +9,27 @@ import (
 )
 
 type Config struct {
-	SampleSeconds   int     `json:"sample_seconds"`
-	TariffPence     float64 `json:"tariff_pence_per_kwh"`
-	StandingPence   float64 `json:"standing_charge_pence_per_day"`
-	Currency        string  `json:"currency"`
-	TariffEffective string  `json:"tariff_effective"` // YYYY-MM-DD, set by the user
-	Country         string  `json:"country"`
-	AutoStart       bool    `json:"autostart_on_login"`
-	AutoTrack       bool    `json:"start_tracking_on_launch"`
-	RetentionDays   int     `json:"retention_days"` // 0 = keep forever
+	SampleSeconds   int           `json:"sample_seconds"`
+	TariffPence     float64       `json:"tariff_pence_per_kwh"`
+	StandingPence   float64       `json:"standing_charge_pence_per_day"`
+	Currency        string        `json:"currency"`
+	TariffEffective string        `json:"tariff_effective"` // YYYY-MM-DD, set by the user
+	Country         string        `json:"country"`
+	AutoStart       bool          `json:"autostart_on_login"`
+	AutoTrack       bool          `json:"start_tracking_on_launch"`
+	RetentionDays   int           `json:"retention_days"` // 0 = keep forever
+	ManualPrices    []ManualPrice `json:"manual_prices,omitempty"`
 }
 
 // Default has NO invented tariff: TariffPence is 0 until the user sets one, and the UI says so.
+// ManualPrice is a retail price the user typed in for a country (major currency units per kWh).
+type ManualPrice struct {
+	Country  string  `json:"country"`
+	PerKWh   float64 `json:"per_kwh"`
+	Currency string  `json:"currency"`
+	Date     string  `json:"date"`
+}
+
 func Default() Config {
 	return Config{SampleSeconds: 2, Currency: "GBP", Country: "GB", AutoTrack: true}
 }

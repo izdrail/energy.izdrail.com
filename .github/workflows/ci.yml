@@ -13,9 +13,11 @@ jobs:
           go-version-file: go.mod
           cache: true
       - name: System libraries for the GUI build
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc libgl1-mesa-dev xorg-dev xvfb
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc libgl1-mesa-dev xorg-dev libxkbcommon-dev libwayland-dev xvfb dpkg-dev
       - run: go vet ./...
       - run: go test ./... -race -count=1
+      - name: Preview screenshots (simulated sensors, headless renderer)
+        run: SHOT_DIR=docs/screenshots go test ./internal/ui -run "TestPreviewScreens|TestChartHover" -count=1
       - name: Build
         run: |
           mkdir -p dist

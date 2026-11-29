@@ -61,3 +61,65 @@ func TestTariff(t *testing.T) {
 		t.Fatal("tariff validation")
 	}
 }
+
+func TestUKReference(t *testing.T) {
+	p, ok := UKReference(time.Date(2026, 11, 29, 0, 0, 0, 0, time.UTC))
+	if !ok || p.PencePerKWh != 26.32 || p.StandingPence != 54.83 {
+		t.Fatal(p, ok)
+	}
+	p, ok = UKReference(time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC))
+	if !ok || p.PencePerKWh != 32.69 {
+		t.Fatal("period boundary", p)
+	}
+	if _, ok := UKReference(time.Date(2027, 4, 1, 0, 0, 0, 0, time.UTC)); ok {
+		t.Fatal("unknown period must not guess")
+	}
+}
+
+func TestEurostatSnapshot(t *testing.T) {
+	ps, period, err := ParseEurostat(eurostatSnapshot, time.Time{})
+	if err != nil || period != "2026-S1" || len(ps) < 20 {
+		t.Fatal(len(ps), period, err)
+	}
+	seen := map[string]Price{}
+	for _, p := range ps {
+		if p.Type != Retail || p.Currency != "EUR" || p.Validate() != nil {
+			t.Fatalf("bad %+v", p)
+		}
+		seen[p.Country] = p
+	}
+	if _, ok := seen["EL"]; ok {
+		t.Fatal("Greece must use ISO GR")
+	}
+	if _, ok := seen["GR"]; !ok {
+		t.Fatal("Greece missing")
+	}
+	for _, agg := range []string{"EU27_2020", "EA", "UK", "NO"} {
+		if _, ok := seen[agg]; ok {
+			t.Fatal("non-EU27 entry leaked:", agg)
+		}
+	}
+	if seen["DE"].PerKWh < 0.1 || seen["DE"].PerKWh > 1 {
+		t.Fatal("DE implausible", seen["DE"].PerKWh)
+	}
+	if !seen["DE"].Effective.Equal(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)) {
+		t.Fatal(seen["DE"].Effective)
+	}
+}
+
+func TestEurostatRejectsMultiDimension(t *testing.T) {
+	bad := `{"id":["geo","time"],"size":[2,3],"dimension":{"geo":{"category":{"index":{"DE":0}}}},"value":{}}`
+	if _, _, err := ParseEurostat([]byte(bad), time.Time{}); err == nil {
+		t.Fatal("must reject ambiguous data")
+	}
+}
+
+func TestSnapshotRates(t *testing.T) {
+	r, err := SnapshotRates()
+	if err != nil || r.PerGBP["EUR"] < 1 || r.PerGBP["EUR"] > 2 {
+		t.Fatal(r, err)
+	}
+	if _, err := ParseRates([]byte(`{"base":"EUR","date":"2026-01-01","rates":{"GBP":0.8}}`)); err == nil {
+		t.Fatal("wrong base must be rejected")
+	}
+}

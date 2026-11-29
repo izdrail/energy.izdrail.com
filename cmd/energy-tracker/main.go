@@ -13,6 +13,7 @@ import (
 
 	"energy.izdrail.com/internal/app"
 	"energy.izdrail.com/internal/config"
+	"energy.izdrail.com/internal/store"
 )
 
 func main() {
@@ -52,8 +53,19 @@ func main() {
 				fmt.Printf("%s (%s): %.2f W (integrated)\n", s.ID(), s.Domain(), *r.PowerW)
 			}
 		}
+	case "export":
+		st, err := store.Open(app.DBPath())
+		if err != nil {
+			log.Fatal(err)
+		}
+		defer st.Close()
+		if err := st.ExportCSV(os.Stdout); err != nil {
+			log.Fatal(err)
+		}
+	case "gui":
+		runGUI()
 	default:
-		fmt.Fprintln(os.Stderr, "usage: energy-tracker [daemon|probe|gui]")
+		fmt.Fprintln(os.Stderr, "usage: energy-tracker [daemon|gui|probe|export]")
 		os.Exit(2)
 	}
 }

@@ -1,0 +1,97 @@
+package app
+
+import (
+	"errors"
+	"path/filepath"
+	"sync"
+	"time"
+
+	"energy.izdrail.com/internal/config"
+	"energy.izdrail.com/internal/hw"
+	"energy.izdrail.com/internal/ipc"
+	"energy.izdrail.com/internal/pricing"
+	"energy.izdrail.com/internal/store"
+	"energy.izdrail.com/internal/tracker"
+)
+
+// ClientBackend is what the GUI uses in production: live state and controls through the daemon's
+// socket, history straight from the SQLite file (WAL allows reading while the daemon writes).
+type ClientBackend struct {
+	Store    *store.Store
+	CfgPath  string
+	Sock     string
+	Warns    []string
+	Provider pricing.Provider
+
+	mu      sync.Mutex
+	cfg     config.Config
+	cache   []pricing.Price
+	cacheAt time.Time
+}
+
+func NewClientBackend() (*ClientBackend, error) {
+	st, err := store.Open(DBPath())
+	if err != nil {
+		return nil, err
+	}
+	p := filepath.Join(config.Dir(), "config.json")
+	cfg, err := config.Load(p)
+	if err != nil {
+		return nil, err
+	}
+	_, w := DiscoverSensors("/sys/class/powercap")
+	return &ClientBackend{Store: st, CfgPath: p, Sock: ipc.SocketPath(), cfg: cfg, Warns: w, Provider: &pricing.Eurostat{}}, nil
+}
+
+func (b *ClientBackend) Snapshot() (tracker.Snapshot, bool) {
+	r, err := ipc.Call(b.Sock, "snapshot")
+	if err != nil || r.Snapshot == nil {
+		return tracker.Snapshot{State: tracker.Idle}, false
+	}
+	return *r.Snapshot, true
+}
+
+func (b *ClientBackend) Control(cmd string) error {
+	r, err := ipc.Call(b.Sock, cmd)
+	if err != nil {
+		return errors.New("background service is not running (systemctl --user start energy-tracker)")
+	}
+	if !r.OK {
+		return errors.New(r.Err)
+	}
+	return nil
+}
+
+func (b *ClientBackend) Samples(from, to time.Time) ([]store.Sample, error) {
+	return b.Store.Samples(from, to)
+}
+func (b *ClientBackend) Sessions(n int) ([]*store.Session, error)     { return b.Store.Sessions(n) }
+func (b *ClientBackend) Lifetime() (float64, float64, float64, error) { return b.Store.Lifetime() }
+func (b *ClientBackend) Config() config.Config                        { b.mu.Lock(); defer b.mu.Unlock(); return b.cfg }
+func (b *ClientBackend) SaveConfig(c config.Config) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.cfg = c
+	return config.Save(b.CfgPath, c)
+}
+func (b *ClientBackend) EUPrices() ([]pricing.Price, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if time.Since(b.cacheAt) < 6*time.Hour && b.cache != nil {
+		return b.cache, nil
+	}
+	p, err := b.Provider.Prices()
+	if err == nil {
+		b.cache, b.cacheAt = p, time.Now()
+	}
+	return p, err
+}
+func (b *ClientBackend) Rates() *pricing.Rates {
+	r, _ := pricing.SnapshotRates()
+	return r
+}
+func (b *ClientBackend) Warnings() []string       { return b.Warns }
+func (b *ClientBackend) Now() time.Time           { return time.Now() }
+func (b *ClientBackend) Location() *time.Location { return time.Local }
+
+var _ = hw.CPU
