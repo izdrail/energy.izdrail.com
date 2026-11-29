@@ -1,0 +1,32 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: System libraries for the GUI build
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc libgl1-mesa-dev xorg-dev xvfb
+      - run: go vet ./...
+      - run: go test ./... -race -count=1
+      - name: Build
+        run: |
+          mkdir -p dist
+          CGO_ENABLED=1 go build -trimpath -ldflags "-s -w" -o dist/energy-tracker ./cmd/energy-tracker
+      - name: Package (tar.gz and .deb)
+        run: |
+          if [ -x scripts/package.sh ]; then scripts/package.sh; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: energy-tracker
+          path: |
+            dist/*
+            docs/screenshots/*.png
+          if-no-files-found: warn
