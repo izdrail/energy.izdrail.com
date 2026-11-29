@@ -1,0 +1,89 @@
+package store
+
+import (
+	"math"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+func open(t *testing.T, p string) *Store {
+	s, err := Open(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func TestPersistAndRecoverAfterCrash(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "e.db")
+	s := open(t, p)
+	t0 := time.Unix(1_700_000_000, 0)
+	id, _ := s.NewSession(t0, 25)
+	ss := &Session{ID: id, Started: t0, LastSeen: t0.Add(10 * time.Second), ActiveSeconds: 10, CPUWh: 1, GPUWh: 2, CostPence: 0.075, TariffPence: 25, CPUKind: "measured", GPUKind: "integrated", State: "running"}
+	if err := s.Flush(ss, []Sample{{SessionID: id, TS: t0.Add(10 * time.Second), Seconds: 10, CPUWh: 1, GPUWh: 2, TariffPence: 25}}); err != nil {
+		t.Fatal(err)
+	}
+	s.Close() // simulate crash: session never ended
+	s = open(t, p)
+	defer s.Close()
+	n, err := s.RecoverOpen()
+	if err != nil || n != 1 {
+		t.Fatal(n, err)
+	}
+	got, _ := s.Session(id)
+	if got.Ended == nil || !got.Ended.Equal(ss.LastSeen) || got.State != "recovered" || got.CPUWh != 1 || got.GPUWh != 2 {
+		t.Fatalf("%+v", got)
+	}
+	cpu, gpu, cost, _ := s.Lifetime()
+	if cpu != 1 || gpu != 2 || math.Abs(cost-0.075) > 1e-12 {
+		t.Fatal(cpu, gpu, cost)
+	}
+	if n, _ := s.RecoverOpen(); n != 0 {
+		t.Fatal("recovery must be idempotent")
+	}
+}
+
+func TestAggregateHourlySplitsBoundary(t *testing.T) {
+	loc := time.UTC
+	// 60s interval ending 10:00:30 => 30s in the 09:00 hour, 30s in the 10:00 hour
+	end := time.Date(2026, 3, 1, 10, 0, 30, 0, loc)
+	b := Aggregate([]Sample{{TS: end, Seconds: 60, CPUWh: 2, GPUWh: 4, TariffPence: 30}}, loc, false)
+	if len(b) != 2 || b[0].Start.Hour() != 9 || math.Abs(b[0].TotalWh()-3) > 1e-9 || math.Abs(b[1].TotalWh()-3) > 1e-9 {
+		t.Fatalf("%+v", b)
+	}
+	if math.Abs(b[0].CostPence+b[1].CostPence-6.0/1000*30) > 1e-12 {
+		t.Fatal("cost must be conserved")
+	}
+}
+
+func TestAggregateDailyAcrossDST(t *testing.T) {
+	loc, err := time.LoadLocation("Europe/London")
+	if err != nil {
+		t.Skip("no tzdata")
+	}
+	// UK clocks go forward 2026-03-29 01:00 UTC. Sample ending 00:30 UTC on the 29th belongs to the 29th (local midnight = 00:00 UTC).
+	// Sample ending 23:30 UTC on the 29th is 00:30 BST on the 30th.
+	a := Sample{TS: time.Date(2026, 3, 29, 0, 30, 0, 0, time.UTC), Seconds: 1800, CPUWh: 1, TariffPence: 10}
+	b := Sample{TS: time.Date(2026, 3, 29, 23, 30, 0, 0, time.UTC), Seconds: 1800, CPUWh: 1, TariffPence: 10}
+	out := Aggregate([]Sample{a, b}, loc, true)
+	if len(out) != 2 || out[0].Start.Day() != 29 || out[1].Start.Day() != 30 || out[0].CPUWh != 1 || out[1].CPUWh != 1 {
+		t.Fatalf("%+v", out)
+	}
+	// the transition day is 23h long
+	if d := out[1].Start.Sub(out[0].Start); d != 23*time.Hour {
+		t.Fatal(d)
+	}
+}
+
+func TestAggregateTariffChange(t *testing.T) {
+	loc := time.UTC
+	t0 := time.Date(2026, 1, 1, 12, 0, 0, 0, loc)
+	b := Aggregate([]Sample{
+		{TS: t0.Add(10 * time.Minute), Seconds: 600, CPUWh: 1000, TariffPence: 20},
+		{TS: t0.Add(20 * time.Minute), Seconds: 600, CPUWh: 1000, TariffPence: 30},
+	}, loc, false)
+	if len(b) != 1 || math.Abs(b[0].CostPence-50) > 1e-9 {
+		t.Fatalf("%+v", b)
+	}
+}
