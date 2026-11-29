@@ -53,5 +53,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           dnf install -y gh
-          (cd dist && sha256sum *.rpm > SHA256SUMS-fedora.txt)
-          gh release upload "$TAG" dist/*.rpm dist/SHA256SUMS-fedora.txt
+          mkdir -p release-sums
+          gh release download "$TAG" --pattern SHA256SUMS.txt --dir release-sums
+          (cd dist && sha256sum *.rpm) >> release-sums/SHA256SUMS.txt
+          gh release upload "$TAG" dist/*.rpm release-sums/SHA256SUMS.txt --clobber

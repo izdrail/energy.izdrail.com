@@ -15,17 +15,18 @@ h2{margin-top:40px}
 <h1>Energy Tracker</h1>
 <p class="lead">See what your CPU and GPU cost to run. Records energy in the background, prices it at your UK tariff, and charts it by hour, day and session.</p>
 
-<a class="btn" href="https://github.com/izdrail/energy.izdrail.com/releases/download/v0.1.0/energy-tracker_0.1.0_amd64.deb">Download for Debian / Ubuntu (.deb)</a>
-<a class="btn alt" href="https://github.com/izdrail/energy.izdrail.com/releases/download/v0.1.0/energy-tracker-0.1.0-linux-amd64.tar.gz">Portable (.tar.gz)</a>
+<a class="btn" href="https://github.com/izdrail/energy.izdrail.com/releases/download/v0.1.1/energy-tracker_0.1.1_amd64.deb">Download for Debian / Ubuntu (.deb)</a>
+<a class="btn alt" href="https://github.com/izdrail/energy.izdrail.com/releases/download/v0.1.1/energy-tracker-0.1.1-linux-amd64.tar.gz">Portable (.tar.gz)</a>
+<a class="btn alt" href="https://github.com/izdrail/energy.izdrail.com/releases/latest">Fedora RPM (release assets)</a>
 <a class="btn alt" href="https://github.com/izdrail/energy.izdrail.com/releases/latest">All releases</a>
 
 <div class="note">
-The repository is private, so these links only work while you are signed in to GitHub with access to <code>izdrail/energy.izdrail.com</code>. They go live once release v0.1.0 is published. Check a download against <code>SHA256SUMS.txt</code> on the release page.
+The repository is private, so these links only work while you are signed in to GitHub with access to <code>izdrail/energy.izdrail.com</code>. The v0.1.1 links go live when the approved release build finishes. Check a download against <code>SHA256SUMS.txt</code> on the release page.
 Real-hardware validation has not been done yet: treat the numbers as unvalidated until you compare with a wall meter or <code>nvidia-smi</code>.
 </div>
 
 <h2>Install</h2>
-<p><code>sudo apt install ./energy-tracker_0.1.0_amd64.deb</code>, then <code>systemctl --user enable --now energy-tracker</code> and open "Energy Tracker". Portable: extract the tarball and run <code>./install.sh</code> (no root).</p>
+<p><code>sudo apt install ./energy-tracker_0.1.1_amd64.deb</code>, then <code>systemctl --user enable --now energy-tracker</code> and open "Energy Tracker". Fedora: download the RPM from the release assets, run <code>sudo dnf install ./energy-tracker-*.rpm</code>, then enable the same user service. Portable: extract the tarball and run <code>./install.sh</code> (no root).</p>
 <p>CPU energy needs read access to the RAPL counters; see "Permissions" in the README.</p>
 
 <h2>Screens (preview with simulated sensors)</h2>
