@@ -17,7 +17,7 @@ jobs:
       - run: go vet ./...
       - run: go test ./... -race -count=1
       - name: Preview screenshots (simulated sensors, headless renderer)
-        run: SHOT_DIR=docs/screenshots go test ./internal/ui -run "TestPreviewScreens|TestChartHover" -count=1
+        run: SHOT_DIR=$PWD/docs/screenshots go test ./internal/ui -run "TestPreviewScreens|TestChartHover" -count=1
       - name: Build
         run: |
           mkdir -p dist

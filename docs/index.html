@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Energy Tracker</title>
+<style>
+body{margin:0;background:#14161b;color:#eef1f6;font:16px/1.55 system-ui,sans-serif}
+main{max-width:880px;margin:0 auto;padding:48px 24px}
+h1{font-size:40px;margin:0 0 8px} p.lead{color:#a0a8b8;font-size:19px;margin:0 0 28px}
+.btn{display:inline-block;background:#3dd68c;color:#0c1a13;font-weight:700;padding:14px 26px;border-radius:10px;text-decoration:none;margin:0 10px 10px 0}
+.btn.alt{background:#232834;color:#eef1f6}
+.note{background:#1b1f27;border-radius:10px;padding:14px 18px;color:#a0a8b8;margin:20px 0}
+img{max-width:100%;border-radius:10px;margin:14px 0}
+code{background:#232834;padding:2px 6px;border-radius:5px}
+h2{margin-top:40px}
+</style></head><body><main>
+<h1>Energy Tracker</h1>
+<p class="lead">See what your CPU and GPU cost to run. Records energy in the background, prices it at your UK tariff, and charts it by hour, day and session.</p>
+
+<a class="btn" href="https://github.com/izdrail/energy.izdrail.com/releases/download/v0.1.0/energy-tracker_0.1.0_amd64.deb">Download for Debian / Ubuntu (.deb)</a>
+<a class="btn alt" href="https://github.com/izdrail/energy.izdrail.com/releases/download/v0.1.0/energy-tracker-0.1.0-linux-amd64.tar.gz">Portable (.tar.gz)</a>
+<a class="btn alt" href="https://github.com/izdrail/energy.izdrail.com/releases/latest">All releases</a>
+
+<div class="note">
+The repository is private, so these links only work while you are signed in to GitHub with access to <code>izdrail/energy.izdrail.com</code>. They go live once release v0.1.0 is published. Check a download against <code>SHA256SUMS.txt</code> on the release page.
+Real-hardware validation has not been done yet: treat the numbers as unvalidated until you compare with a wall meter or <code>nvidia-smi</code>.
+</div>
+
+<h2>Install</h2>
+<p><code>sudo apt install ./energy-tracker_0.1.0_amd64.deb</code>, then <code>systemctl --user enable --now energy-tracker</code> and open "Energy Tracker". Portable: extract the tarball and run <code>./install.sh</code> (no root).</p>
+<p>CPU energy needs read access to the RAPL counters; see "Permissions" in the README.</p>
+
+<h2>Screens (preview with simulated sensors)</h2>
+<img src="screenshots/dashboard.png" alt="Dashboard">
+<img src="screenshots/analytics.png" alt="Analytics">
+<img src="screenshots/prices.png" alt="Electricity prices">
+</main></body></html>
