@@ -54,6 +54,6 @@ jobs:
         run: |
           dnf install -y gh
           mkdir -p release-sums
-          gh release download "$TAG" --pattern SHA256SUMS.txt --dir release-sums
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt --dir release-sums
           (cd dist && sha256sum *.rpm) >> release-sums/SHA256SUMS.txt
-          gh release upload "$TAG" dist/*.rpm release-sums/SHA256SUMS.txt --clobber
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" dist/*.rpm release-sums/SHA256SUMS.txt --clobber
