@@ -7,7 +7,7 @@ bin=dist/energy-tracker
 [ -x "$bin" ] || { echo "build $bin first"; exit 1; }
 stage=$(mktemp -d)
 mkdir -p "$stage/energy-tracker-$ver"
-cp "$bin" scripts/install.sh scripts/uninstall.sh packaging/* README.md "$stage/energy-tracker-$ver/"
+cp "$bin" scripts/install.sh scripts/uninstall.sh packaging/energy-tracker.service packaging/energy-tracker.desktop packaging/energy-tracker-rapl.conf README.md "$stage/energy-tracker-$ver/"
 tar -C "$stage" -czf "dist/energy-tracker-$ver-linux-amd64.tar.gz" "energy-tracker-$ver"
 d="$stage/deb"
 install -Dm755 "$bin" "$d/usr/bin/energy-tracker"
