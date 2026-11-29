@@ -25,8 +25,14 @@ jobs:
       - name: Package (tar.gz and .deb)
         run: |
           if [ -x scripts/package.sh ]; then scripts/package.sh; fi
+      - name: Checksums and sizes
+        run: |
+          ls -l dist docs/screenshots 2>/dev/null || true
+          sha256sum dist/*.tar.gz dist/*.deb
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
+          retention-days: 1
           name: energy-tracker
           path: |
             dist/*
