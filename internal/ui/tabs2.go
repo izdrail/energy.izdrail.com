@@ -204,7 +204,7 @@ func newSettings(be Backend, w fyne.Window) *settingsTab {
 	interval.SetText(fmt.Sprint(cfg.SampleSeconds))
 	retention := widget.NewEntry()
 	retention.SetText(fmt.Sprint(cfg.RetentionDays))
-	autostart := widget.NewCheck("Start on login (systemd user service)", nil)
+	autostart := widget.NewCheck("Start on login (preference only: enable with `systemctl --user enable energy-tracker`)", nil)
 	autostart.SetChecked(cfg.AutoStart)
 	autotrack := widget.NewCheck("Start tracking when the background service starts", nil)
 	autotrack.SetChecked(cfg.AutoTrack)
