@@ -5,6 +5,11 @@ name: release
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to rebuild and (re)attach assets to, e.g. v0.1.1'
+        required: true
 permissions:
   contents: write
 jobs:
@@ -12,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -22,7 +29,7 @@ jobs:
       - run: go test ./... -race -count=1
       - name: Build and package
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           mkdir -p dist
           CGO_ENABLED=1 go build -trimpath -ldflags "-s -w" -o dist/energy-tracker ./cmd/energy-tracker
@@ -32,10 +39,14 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          gh release create "$TAG" dist/* --title "Energy Tracker $TAG" \
-            --notes "CPU and GPU energy tracker for Linux. Real-hardware validation has not been done yet; see README. Verify downloads with SHA256SUMS.txt."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --title "Energy Tracker $TAG" \
+              --notes "CPU and GPU energy tracker for Linux. Real-hardware validation has not been done yet; see README. Verify downloads with SHA256SUMS.txt."
+          fi
 
   fedora-rpm:
     needs: release
@@ -43,16 +54,20 @@ jobs:
     container: fedora:latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - name: Build and test Fedora package
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: VERSION="${TAG#v}" scripts/test-fedora.sh
       - name: Publish RPM and its checksums
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          dnf install -y gh
+          dnf install -y gh git
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          export GH_REPO="$GITHUB_REPOSITORY"
           mkdir -p release-sums
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt --dir release-sums
           (cd dist && sha256sum *.rpm) >> release-sums/SHA256SUMS.txt
