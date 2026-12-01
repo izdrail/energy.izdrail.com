@@ -20,9 +20,10 @@ Source4:        90-energy-tracker.preset
 Requires:       systemd, polkit
 Recommends:     xorg-x11-drv-nvidia-cuda
 %description
-Records CPU (RAPL) and NVIDIA GPU energy use in the background, prices it at your
-tariff and shows per-session, daily and lifetime usage. A systemd user service samples
-sensors and the GUI shows history. Sensors that cannot be read are shown as unavailable.
+Records CPU (RAPL) and NVIDIA GPU energy use in the background, prices it
+at your tariff and shows per-session, daily and lifetime usage. A user
+service samples the sensors and the GUI shows history. Sensors that
+cannot be read are shown as unavailable.
 
 %prep
 %autosetup -n energy.izdrail.com-%{version}
