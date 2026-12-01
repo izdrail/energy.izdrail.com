@@ -7,7 +7,7 @@
 Version:                0.1.2
 %gometa -L -f
 Name:           energy-tracker
-Release:        %autorelease
+Release:        2%{?dist}
 Summary:        CPU and GPU energy and electricity cost tracker
 # MIT for the project; the rest is the go_vendor_license expression for the vendor archive
 License:        Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND ISC AND LicenseRef-Fedora-Public-Domain AND MIT AND Zlib AND (BSD-3-Clause OR Unlicense)
@@ -59,8 +59,13 @@ appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/*.metainfo.xml
 
 %pre
 %sysusers_create_compat %{S:4}
+
 %post
 %tmpfiles_create %{_tmpfilesdir}/energy-tracker-rapl.conf
+%systemd_user_post energy-tracker.service
+
+%preun
+%systemd_user_preun energy-tracker.service
 
 %files -f %{go_vendor_license_filelist}
 %doc README.md
@@ -72,4 +77,8 @@ appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/*.metainfo.xml
 %{_sysusersdir}/energy-tracker.conf
 
 %changelog
-%autochangelog
+* Tue Dec 01 2026 Stefan Bogdanescu <bogdan.izdrail@gmail.com> - 0.1.2-2
+- Add %%systemd_user_post and %%systemd_user_preun for the user unit (fedora-review)
+
+* Tue Dec 01 2026 Stefan Bogdanescu <bogdan.izdrail@gmail.com> - 0.1.2-1
+- Initial package
