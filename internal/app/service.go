@@ -19,17 +19,85 @@ func daemonUp(sock string) bool {
 	return err == nil
 }
 
+// daemonLogPath is where a daemon started by the GUI (the fallback path) writes its output, so a
+// startup failure is not lost.
+func daemonLogPath() string { return filepath.Join(DataDir(), "daemon.log") }
+
+// run executes a command with a short timeout and returns its trimmed combined output.
+func run(timeout time.Duration, name string, args ...string) string {
+	if _, err := exec.LookPath(name); err != nil {
+		return ""
+	}
+	cmd := exec.Command(name, args...)
+	var buf strings.Builder
+	cmd.Stdout, cmd.Stderr = &buf, &buf
+	if err := cmd.Start(); err != nil {
+		return err.Error()
+	}
+	done := make(chan struct{})
+	go func() { _ = cmd.Wait(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(timeout):
+		_ = cmd.Process.Kill()
+	}
+	return strings.TrimSpace(buf.String())
+}
+
+func tailLines(s string, n int) string {
+	l := strings.Split(strings.TrimSpace(s), "\n")
+	if len(l) > n {
+		l = l[len(l)-n:]
+	}
+	return strings.Join(l, "\n")
+}
+
+// Diagnose collects what a person needs to see why the background service is not answering:
+// the socket path, the systemd unit state and its journal, the daemon's own log and SELinux.
+func Diagnose(sock string) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "socket: %s (answering: %v)\n", sock, daemonUp(sock))
+	if _, err := os.Stat(sock); err != nil {
+		fmt.Fprintf(&b, "socket file: %v\n", err)
+	}
+	if st := run(3*time.Second, "systemctl", "--user", "show", "energy-tracker.service", "-p", "LoadState", "-p", "ActiveState", "-p", "SubState", "-p", "Result", "-p", "ExecMainStatus"); st != "" {
+		fmt.Fprintf(&b, "systemd user unit:\n%s\n", st)
+	} else {
+		b.WriteString("systemd user unit: systemctl not available or no user session\n")
+	}
+	if j := run(4*time.Second, "journalctl", "--user", "-u", "energy-tracker.service", "-n", "12", "--no-pager", "-o", "cat"); j != "" {
+		fmt.Fprintf(&b, "journal (last lines):\n%s\n", j)
+	}
+	if data, err := os.ReadFile(daemonLogPath()); err == nil && len(data) > 0 {
+		fmt.Fprintf(&b, "daemon log %s (last lines):\n%s\n", daemonLogPath(), tailLines(string(data), 12))
+	}
+	if g := run(2*time.Second, "getenforce"); g != "" {
+		fmt.Fprintf(&b, "SELinux: %s\n", g)
+		if strings.EqualFold(g, "Enforcing") {
+			b.WriteString("If the service keeps failing, check: sudo ausearch -m avc -ts recent | grep energy\n")
+		}
+	}
+	return strings.TrimSpace(b.String())
+}
+
 // EnsureDaemon starts the background daemon when it is not answering, so the GUI works out of the
 // box. It tries the systemd user service first (so the service manager owns it), then falls back to
-// a detached `energy-tracker daemon` child. It waits up to wait for the socket to answer.
+// a detached `energy-tracker daemon` child whose output goes to daemon.log. It waits up to wait for
+// the socket to answer. On failure the error carries the real reason, not a generic message.
 func EnsureDaemon(sock string, wait time.Duration) error {
 	if daemonUp(sock) {
 		return nil
 	}
 	started := false
+	var sysErr string
 	if _, err := exec.LookPath("systemctl"); err == nil {
-		if exec.Command("systemctl", "--user", "start", "energy-tracker.service").Run() == nil {
+		if out, err := exec.Command("systemctl", "--user", "start", "energy-tracker.service").CombinedOutput(); err == nil {
 			started = true
+		} else {
+			sysErr = strings.TrimSpace(string(out))
+			if sysErr == "" {
+				sysErr = err.Error()
+			}
 		}
 	}
 	if !started || !waitUp(sock, wait) {
@@ -38,15 +106,25 @@ func EnsureDaemon(sock string, wait time.Duration) error {
 			return err
 		}
 		cmd := exec.Command(exe, "daemon")
-		cmd.Stdin, cmd.Stdout, cmd.Stderr = nil, nil, nil
+		cmd.Stdin = nil
+		if err := os.MkdirAll(DataDir(), 0o755); err == nil {
+			if f, err := os.OpenFile(daemonLogPath(), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644); err == nil {
+				cmd.Stdout, cmd.Stderr = f, f
+				defer f.Close()
+			}
+		}
 		detach(cmd)
 		if err := cmd.Start(); err != nil {
-			return fmt.Errorf("start daemon: %w", err)
+			return fmt.Errorf("start daemon: %w\n%s", err, Diagnose(sock))
 		}
 		go cmd.Wait()
 	}
 	if !waitUp(sock, wait) {
-		return errors.New("background service did not start; check: journalctl --user -u energy-tracker")
+		msg := "background service did not start"
+		if sysErr != "" {
+			msg += "; systemctl --user start: " + sysErr
+		}
+		return errors.New(msg + "\n" + Diagnose(sock))
 	}
 	return nil
 }

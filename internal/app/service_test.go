@@ -84,3 +84,30 @@ func TestRAPLSetupRefusesNonRoot(t *testing.T) {
 		t.Fatal("expected refusal when not root")
 	}
 }
+
+func TestEnsureDaemonFailureCarriesRealReason(t *testing.T) {
+	dir, _ := os.MkdirTemp("", "et")
+	defer os.RemoveAll(dir)
+	t.Setenv("XDG_RUNTIME_DIR", dir)
+	t.Setenv("XDG_DATA_HOME", filepath.Join(dir, "d"))
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(dir, "c"))
+	t.Setenv("PATH", dir)
+	// A data dir that is a file makes the spawned daemon fail at startup with a clear error.
+	if err := os.WriteFile(filepath.Join(dir, "d"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	err := EnsureDaemon(ipc.SocketPath(), 1500*time.Millisecond)
+	if err == nil {
+		t.Fatal("expected failure")
+	}
+	if !strings.Contains(err.Error(), "did not start") || !strings.Contains(err.Error(), "socket:") {
+		t.Fatalf("error lacks diagnostics: %v", err)
+	}
+}
+
+func TestDiagnoseMentionsSocket(t *testing.T) {
+	d := Diagnose("/nonexistent/energy.sock")
+	if !strings.Contains(d, "/nonexistent/energy.sock") || !strings.Contains(d, "answering: false") {
+		t.Fatalf("diagnose output: %s", d)
+	}
+}

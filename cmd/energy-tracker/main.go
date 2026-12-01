@@ -14,6 +14,7 @@ import (
 
 	"energy.izdrail.com/internal/app"
 	"energy.izdrail.com/internal/config"
+	"energy.izdrail.com/internal/ipc"
 	"energy.izdrail.com/internal/store"
 )
 
@@ -50,6 +51,13 @@ func main() {
 		if err := app.Run(ctx, cfg, sensors); err != nil {
 			log.Fatal(err)
 		}
+	case "doctor": // why is the background service not running? prints the real reason
+		fmt.Println(app.Diagnose(ipc.SocketPath()))
+		if err := app.EnsureDaemon(ipc.SocketPath(), 6*time.Second); err != nil {
+			fmt.Println("\nstart attempt failed:\n" + err.Error())
+			os.Exit(1)
+		}
+		fmt.Println("\nbackground service is running")
 	case "probe":
 		sensors, warns := app.DiscoverSensors("/sys/class/powercap")
 		for _, w := range warns {
@@ -78,7 +86,7 @@ func main() {
 	case "gui":
 		runGUI()
 	default:
-		fmt.Fprintln(os.Stderr, "usage: energy-tracker [daemon|gui|probe|export|rapl-setup UID]")
+		fmt.Fprintln(os.Stderr, "usage: energy-tracker [daemon|gui|doctor|probe|export|rapl-setup UID]")
 		os.Exit(2)
 	}
 }

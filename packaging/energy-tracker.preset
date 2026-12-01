@@ -1,0 +1,2 @@
+# Enable the Energy Tracker background service for every user session.
+enable energy-tracker.service

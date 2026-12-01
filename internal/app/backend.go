@@ -29,6 +29,7 @@ type ClientBackend struct {
 	cfg     config.Config
 	cache   []pricing.Price
 	cacheAt time.Time
+	derr    string
 }
 
 func NewClientBackend() (*ClientBackend, error) {
@@ -60,7 +61,7 @@ func (b *ClientBackend) Snapshot() (tracker.Snapshot, bool) {
 func (b *ClientBackend) Control(cmd string) error {
 	r, err := ipc.Call(b.Sock, cmd)
 	if err != nil {
-		if e := EnsureDaemon(b.Sock, 5*time.Second); e != nil {
+		if e := b.ensure(5 * time.Second); e != nil {
 			return e
 		}
 		r, err = ipc.Call(b.Sock, cmd)
@@ -109,7 +110,27 @@ func (b *ClientBackend) Warnings() []string {
 }
 
 // StartDaemon starts the background service if it is down (GUI "Start background service").
-func (b *ClientBackend) StartDaemon() error { return EnsureDaemon(b.Sock, 6*time.Second) }
+func (b *ClientBackend) StartDaemon() error { return b.ensure(6 * time.Second) }
+
+// ensure runs EnsureDaemon and remembers the real error so the window can show it.
+func (b *ClientBackend) ensure(wait time.Duration) error {
+	err := EnsureDaemon(b.Sock, wait)
+	b.mu.Lock()
+	if err != nil {
+		b.derr = err.Error()
+	} else {
+		b.derr = ""
+	}
+	b.mu.Unlock()
+	return err
+}
+
+// DaemonError is the last reason the background service could not be started ("" when fine).
+func (b *ClientBackend) DaemonError() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.derr
+}
 
 // FixCPUAccess grants this user read access to the RAPL counters (polkit prompt) and restarts the daemon.
 func (b *ClientBackend) FixCPUAccess() error {

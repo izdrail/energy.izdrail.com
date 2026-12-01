@@ -274,6 +274,11 @@ func (d *dashboard) refresh() {
 		}
 	}
 	lines = append(lines, d.be.Warnings()...)
+	if de, ok := d.be.(interface{ DaemonError() string }); ok && !up {
+		if e := de.DaemonError(); e != "" {
+			lines = append([]string{"!!  background service: " + e}, lines...)
+		}
+	}
 	if len(lines) == 0 {
 		lines = []string{"No sensors configured."}
 	}
