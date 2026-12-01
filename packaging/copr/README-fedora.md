@@ -1,5 +1,5 @@
 # Fedora packaging hand-off (files go in packaging/ upstream)
-Placeholders to fill: CC0-1.0 (spec, metainfo), packager name/email in %changelog. Upstream needs a LICENSE file and a public repo.
+Licenses: code MIT (spec, metainfo project_license); packager name and email in %changelog are set.
 Also needed upstream: packaging/energy-tracker.metainfo.xml, packaging/energy-tracker-rapl.conf (exists as Source3 today), an icon (energy-tracker.svg/png, install to hicolor), and a Fedora CI job (container, rpmbuild, install, start daemon, check socket).
 
 ## Build the vendor tarball (once per release)

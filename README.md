@@ -10,7 +10,7 @@ Linux desktop app that records CPU and GPU energy use in the background, prices 
 
 ## Download
 
-Release assets (`.tar.gz`, Fedora `.rpm`, `SHA256SUMS.txt`) are published on the GitHub Releases page once a `v*` tag is pushed: https://github.com/izdrail/energy.izdrail.com/releases. Licensed CC0-1.0 (see LICENSE). A download page is in `docs/index.html`.
+Release assets (`.tar.gz`, Fedora `.rpm`, `SHA256SUMS.txt`) are published on the GitHub Releases page once a `v*` tag is pushed: https://github.com/izdrail/energy.izdrail.com/releases. Licensed MIT (see LICENSE). A download page is in `docs/index.html`.
 
 ## Status (read this first)
 

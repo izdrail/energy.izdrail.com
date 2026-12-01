@@ -1,11 +1,11 @@
 # Source-built spec for Fedora/COPR. Vendored Go modules ship as Source1 (see README-fedora.md).
-# License: CC0-1.0 (Stefan, 2026-12-01). Official Fedora review may not accept CC0 for software; COPR is fine.
+# License: MIT (Stefan, 2026-12-01).
 %global debug_package %{nil}
 Name:           energy-tracker
 Version:        0.1.2
 Release:        1%{?dist}
 Summary:        CPU and GPU energy and electricity cost tracker
-License:        CC0-1.0
+License:        MIT
 URL:            https://github.com/izdrail/energy.izdrail.com
 Source0:        %{url}/archive/v%{version}/energy.izdrail.com-%{version}.tar.gz
 Source1:        energy-tracker-%{version}-vendor.tar.gz
