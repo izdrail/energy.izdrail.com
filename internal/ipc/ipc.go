@@ -5,6 +5,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"errors"
+	"log"
 	"net"
 	"os"
 	"path/filepath"
@@ -40,6 +41,11 @@ func Serve(l net.Listener, tr *tracker.Tracker, now func() time.Time) {
 		}
 		go func() {
 			defer c.Close()
+			defer func() {
+				if r := recover(); r != nil {
+					log.Printf("ipc: request panicked: %v", r)
+				}
+			}()
 			c.SetDeadline(time.Now().Add(5 * time.Second))
 			var rq Request
 			if err := json.NewDecoder(bufio.NewReader(c)).Decode(&rq); err != nil {

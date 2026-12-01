@@ -2,11 +2,12 @@ Name: energy-tracker
 Version: %{?pkgversion}%{!?pkgversion:0.1.2}
 Release: 1%{?dist}
 Summary: CPU and GPU energy and electricity cost tracker
-License: LicenseRef-Not-Specified
+License: CC0-1.0
 URL: https://github.com/izdrail/energy.izdrail.com
 Source0: energy-tracker
 Source1: energy-tracker.service
 Source2: energy-tracker.desktop
+Source9: energy-tracker.svg
 Source3: energy-tracker-rapl.conf
 Source4: README.md
 Source5: energy-tracker.preset
@@ -24,6 +25,7 @@ Hardware without readable sensors remains available with explicit unavailable st
 install -Dm755 %{SOURCE0} %{buildroot}%{_bindir}/energy-tracker
 install -Dm644 %{SOURCE1} %{buildroot}%{_userunitdir}/energy-tracker.service
 install -Dm644 %{SOURCE2} %{buildroot}%{_datadir}/applications/energy-tracker.desktop
+install -Dm644 %{SOURCE9} %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/energy-tracker.svg
 install -Dm644 %{SOURCE3} %{buildroot}%{_docdir}/energy-tracker/energy-tracker-rapl.conf.example
 install -Dm644 %{SOURCE4} %{buildroot}%{_docdir}/energy-tracker/README.md
 install -Dm644 %{SOURCE5} %{buildroot}%{_prefix}/lib/systemd/user-preset/90-energy-tracker.preset
@@ -36,4 +38,5 @@ install -Dm644 %{SOURCE5} %{buildroot}%{_prefix}/lib/systemd/user-preset/90-ener
 %{_userunitdir}/energy-tracker.service
 %{_prefix}/lib/systemd/user-preset/90-energy-tracker.preset
 %{_datadir}/applications/energy-tracker.desktop
+%{_datadir}/icons/hicolor/scalable/apps/energy-tracker.svg
 %{_docdir}/energy-tracker/*

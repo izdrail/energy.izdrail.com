@@ -53,8 +53,22 @@ func NewClientBackend() (*ClientBackend, error) {
 func (b *ClientBackend) Snapshot() (tracker.Snapshot, bool) {
 	r, err := ipc.Call(b.Sock, "snapshot")
 	if err != nil || r.Snapshot == nil {
+		b.mu.Lock()
+		if b.derr == "" {
+			if err != nil {
+				b.derr = "snapshot: " + err.Error()
+			} else {
+				b.derr = "snapshot: daemon answered without data"
+			}
+		}
+		b.mu.Unlock()
 		return tracker.Snapshot{State: tracker.Idle}, false
 	}
+	b.mu.Lock()
+	if strings.HasPrefix(b.derr, "snapshot: ") {
+		b.derr = ""
+	}
+	b.mu.Unlock()
 	return *r.Snapshot, true
 }
 

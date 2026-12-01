@@ -1,8 +1,7 @@
 name: release
 # Push a tag like v0.1.0 to publish a GitHub Release with the Fedora RPM and SHA256SUMS.txt.
 # The tarball and .deb are built as a CI artifact only.
-# Release assets are separate from workflow artifact storage. The repo is private, so only people
-# with access to it can download the assets (sign in to GitHub).
+# Release assets are separate from workflow artifact storage.
 on:
   push:
     tags: ['v*']
