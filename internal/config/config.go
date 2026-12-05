@@ -19,6 +19,22 @@ type Config struct {
 	AutoTrack       bool          `json:"start_tracking_on_launch"`
 	RetentionDays   int           `json:"retention_days"` // 0 = keep forever
 	ManualPrices    []ManualPrice `json:"manual_prices,omitempty"`
+	// TotalsSince resets the dashboard "total cost since tracking started" counter:
+	// when set (YYYY-MM-DD), totals count from that date instead of the first-ever session.
+	TotalsSince string `json:"totals_since,omitempty"`
+}
+
+// TotalsFrom parses TotalsSince. ok is false when unset or unparseable (totals then
+// cover everything since the first-ever session).
+func (c Config) TotalsFrom() (time.Time, bool) {
+	if c.TotalsSince == "" {
+		return time.Time{}, false
+	}
+	t, err := time.ParseInLocation("2006-01-02", c.TotalsSince, time.Local)
+	if err != nil {
+		return time.Time{}, false
+	}
+	return t, true
 }
 
 // Default has NO invented tariff: TariffPence is 0 until the user sets one, and the UI says so.
@@ -71,5 +87,3 @@ func Save(path string, c Config) error {
 	}
 	return os.Rename(tmp, path)
 }
-
-var _ = time.Second

@@ -94,6 +94,7 @@ func (b *ClientBackend) Samples(from, to time.Time) ([]store.Sample, error) {
 }
 func (b *ClientBackend) Sessions(n int) ([]*store.Session, error)     { return b.Store.Sessions(n) }
 func (b *ClientBackend) Lifetime() (float64, float64, float64, error) { return b.Store.Lifetime() }
+func (b *ClientBackend) Totals(since time.Time) (store.Totals, error) { return b.Store.Totals(since) }
 func (b *ClientBackend) Config() config.Config                        { b.mu.Lock(); defer b.mu.Unlock(); return b.cfg }
 func (b *ClientBackend) SaveConfig(c config.Config) error {
 	b.mu.Lock()

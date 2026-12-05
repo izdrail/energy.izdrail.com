@@ -117,3 +117,70 @@ func TestPruneAndExport(t *testing.T) {
 		t.Fatal(b.String(), err)
 	}
 }
+
+func TestTotals(t *testing.T) {
+	st, err := Open(filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	day1 := time.Date(2026, 11, 1, 10, 0, 0, 0, time.UTC)
+	day2 := day1.AddDate(0, 0, 5)
+	for i, start := range []time.Time{day1, day2} {
+		id, err := st.NewSession(start, 26.32)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := &Session{ID: id, Started: start, LastSeen: start.Add(time.Hour), ActiveSeconds: 3600,
+			CPUWh: 100 * float64(i+1), GPUWh: 50 * float64(i+1), CostPence: 150 * float64(i+1) * 26.32 / 1000 * 10, TariffPence: 26.32, State: "closed"}
+		end := start.Add(time.Hour)
+		s.Ended = &end
+		if err := st.Flush(s, []Sample{
+			{SessionID: id, TS: start.Add(30 * time.Minute), Seconds: 1800, CPUWh: 50 * float64(i+1), GPUWh: 25 * float64(i+1), TariffPence: 26.32},
+			{SessionID: id, TS: start.Add(time.Hour), Seconds: 1800, CPUWh: 50 * float64(i+1), GPUWh: 25 * float64(i+1), TariffPence: 26.32},
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	all, err := st.Totals(time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if all.Samples != 4 {
+		t.Fatalf("samples = %d, want 4", all.Samples)
+	}
+	if all.CPUWh != 300 || all.GPUWh != 150 {
+		t.Fatalf("energy = %v/%v Wh, want 300/150", all.CPUWh, all.GPUWh)
+	}
+	wantCost := 450.0 / 1000 * 26.32 // 300+150 Wh at 26.32 p/kWh
+	if d := all.CostPence - wantCost; d > 0.001 || d < -0.001 {
+		t.Fatalf("cost = %v pence, want %v", all.CostPence, wantCost)
+	}
+	if !all.FirstEver.Equal(day1) {
+		t.Fatalf("first ever = %v, want %v", all.FirstEver, day1)
+	}
+	if !all.FirstInRange.Equal(day1.Add(30 * time.Minute)) {
+		t.Fatalf("first in range = %v", all.FirstInRange)
+	}
+	// since filter: only the second session's samples
+	part, err := st.Totals(day2.Add(-time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if part.Samples != 2 || part.CPUWh != 200 {
+		t.Fatalf("filtered: samples=%d cpu=%v, want 2/200", part.Samples, part.CPUWh)
+	}
+	if !part.FirstEver.Equal(day1) {
+		t.Fatalf("first ever must ignore the since filter: %v", part.FirstEver)
+	}
+	// empty db
+	st2, _ := Open(filepath.Join(t.TempDir(), "e.db"))
+	defer st2.Close()
+	zero, err := st2.Totals(time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if zero.Samples != 0 || !zero.FirstEver.IsZero() {
+		t.Fatalf("empty db totals = %+v", zero)
+	}
+}

@@ -5,6 +5,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -125,8 +126,12 @@ func (p *preview) Samples(a, b time.Time) ([]store.Sample, error) {
 }
 func (p *preview) Sessions(n int) ([]*store.Session, error)     { p.tr.Flush(); return p.st.Sessions(n) }
 func (p *preview) Lifetime() (float64, float64, float64, error) { p.tr.Flush(); return p.st.Lifetime() }
-func (p *preview) Config() config.Config                        { return p.cfg }
-func (p *preview) SaveConfig(c config.Config) error             { p.cfg = c; return nil }
+func (p *preview) Totals(since time.Time) (store.Totals, error) {
+	p.tr.Flush()
+	return p.st.Totals(since)
+}
+func (p *preview) Config() config.Config            { return p.cfg }
+func (p *preview) SaveConfig(c config.Config) error { p.cfg = c; return nil }
 func (p *preview) EUPrices() ([]pricing.Price, error) {
 	return (&pricing.Eurostat{URL: "http://127.0.0.1:1/unreachable?x=1"}).Prices() // bundled snapshot path
 }
@@ -164,9 +169,42 @@ func TestPreviewScreens(t *testing.T) {
 		w.Refresh()
 		shot(t, w.Window(), name)
 	}
+	// full-length analytics capture so every chart gets visual review
+	w.SelectTab(1)
+	w.Window().Resize(fyne.NewSize(980, 2600))
+	w.Refresh()
+	shot(t, w.Window(), "analytics_full")
+	w.Window().Resize(fyne.NewSize(980, 1000))
 	s, _ := p.Snapshot()
 	if s.CPUWh <= 0 || s.GPUWh <= 0 || s.CostPence <= 0 || s.State != tracker.Running {
 		t.Fatalf("preview pipeline produced no data: %+v", s)
+	}
+	// the totals card totals all sessions and shows the standing charge as its own line
+	w.SelectTab(0)
+	w.Refresh()
+	if tot := w.dash.tot.Text; tot == "" || tot == "0.00p" || tot == "-" {
+		t.Fatalf("totals card must show the simulated lifetime cost, got %q", tot)
+	}
+	if !strings.Contains(w.dash.totLines.Text, "Standing charge") || !strings.Contains(w.dash.totLines.Text, "Since") {
+		t.Fatalf("totals card lines missing standing charge / since date: %q", w.dash.totLines.Text)
+	}
+	// the new analytics charts render data from the same samples
+	w.SelectTab(1)
+	w.Refresh()
+	if len(w.ana.power.Lines) != 2 || len(w.ana.power.XLabels) == 0 {
+		t.Fatal("power chart must carry CPU and GPU series")
+	}
+	if len(w.ana.cum.Lines) != 1 || len(w.ana.cum.XLabels) == 0 {
+		t.Fatal("cumulative cost chart must carry one series")
+	}
+	if len(w.ana.profile.Bars()) != 24 {
+		t.Fatal("hourly profile must have 24 bars")
+	}
+	if len(w.ana.sessCost.Bars()) == 0 {
+		t.Fatal("cost-per-session chart must have bars")
+	}
+	if len(w.ana.split.Bars()) != 1 {
+		t.Fatal("cpu/gpu split must be one stacked bar")
 	}
 	// pause via the dashboard button path
 	if err := p.Control("pause"); err != nil {

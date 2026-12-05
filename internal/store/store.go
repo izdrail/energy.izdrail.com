@@ -184,6 +184,42 @@ func (s *Store) Samples(from, to time.Time) ([]Sample, error) {
 	return out, rows.Err()
 }
 
+// Totals is the "since tracking started" figure set: sums over stored samples plus
+// the first-ever session start.
+type Totals struct {
+	Samples      int64
+	CPUWh, GPUWh float64
+	CostPence    float64   // sum of stored per-sample costs: (cpu_wh+gpu_wh)/1000 * tariff
+	FirstEver    time.Time // first session ever recorded; zero when there are no sessions
+	FirstInRange time.Time // earliest sample ts in the range; zero when no samples match
+}
+
+func (t Totals) TotalWh() float64 { return t.CPUWh + t.GPUWh }
+
+// Totals sums stored per-sample costs and energy with ts >= since (zero time = everything).
+// FirstEver ignores since: the card always shows when tracking started.
+func (s *Store) Totals(since time.Time) (Totals, error) {
+	var t Totals
+	var fr sql.NullInt64
+	err := s.db.QueryRow(`SELECT COUNT(*),COALESCE(SUM(cpu_wh),0),COALESCE(SUM(gpu_wh),0),
+		COALESCE(SUM((cpu_wh+gpu_wh)/1000.0*tariff_pence_kwh),0),MIN(ts)
+		FROM samples WHERE ts>=?`, since.Unix()).Scan(&t.Samples, &t.CPUWh, &t.GPUWh, &t.CostPence, &fr)
+	if err != nil {
+		return t, err
+	}
+	if fr.Valid {
+		t.FirstInRange = time.Unix(fr.Int64, 0)
+	}
+	var fe sql.NullInt64
+	if err := s.db.QueryRow(`SELECT MIN(started_at) FROM sessions`).Scan(&fe); err != nil {
+		return t, err
+	}
+	if fe.Valid {
+		t.FirstEver = time.Unix(fe.Int64, 0)
+	}
+	return t, nil
+}
+
 // Lifetime returns totals across all sessions.
 func (s *Store) Lifetime() (cpu, gpu, cost float64, err error) {
 	err = s.db.QueryRow(`SELECT COALESCE(SUM(cpu_wh),0),COALESCE(SUM(gpu_wh),0),COALESCE(SUM(cost_pence),0) FROM sessions`).Scan(&cpu, &gpu, &cost)

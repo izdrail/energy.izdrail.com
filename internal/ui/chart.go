@@ -40,6 +40,9 @@ func NewBarChart(title, unit, nameA, nameB string) *BarChart {
 
 func (c *BarChart) SetBars(b []Bar) { c.bars = b; c.hover = -1; c.Refresh() }
 
+// Bars returns the current bars (tests).
+func (c *BarChart) Bars() []Bar { return c.bars }
+
 func (c *BarChart) MinSize() fyne.Size { return fyne.NewSize(320, 200) }
 
 func (c *BarChart) MouseIn(*desktop.MouseEvent) {}

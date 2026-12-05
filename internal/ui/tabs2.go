@@ -246,9 +246,35 @@ func newSettings(be Backend, w fyne.Window) *settingsTab {
 		msg.SetText("Saved. Restart the background service to apply sampling interval and tariff changes to a running session.")
 	})
 	save.Importance = widget.HighImportance
+	resetNote := widget.NewLabel("Totals counter covers everything since the first-ever session.")
+	if cfg.TotalsSince != "" {
+		resetNote.SetText("Totals counter currently starts at " + cfg.TotalsSince + " (reset).")
+	}
+	resetNote.Wrapping = fyne.TextWrapWord
+	resetBtn := widget.NewButton("Reset 'total cost since' counter to today", func() {
+		c := be.Config()
+		c.TotalsSince = be.Now().Format("2006-01-02")
+		if err := be.SaveConfig(c); err != nil {
+			dialog.ShowError(err, w)
+			return
+		}
+		resetNote.SetText("Totals counter now starts at " + c.TotalsSince + ".")
+	})
+	clearResetBtn := widget.NewButton("Use first-ever session", func() {
+		c := be.Config()
+		c.TotalsSince = ""
+		if err := be.SaveConfig(c); err != nil {
+			dialog.ShowError(err, w)
+			return
+		}
+		resetNote.SetText("Totals counter covers everything since the first-ever session.")
+	})
+	totalsBox := container.NewVBox(
+		widget.NewLabelWithStyle("Dashboard totals counter", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
+		resetNote, container.NewHBox(resetBtn, clearResetBtn))
 	hw := widget.NewLabel("Hardware: CPU via RAPL package zones (Intel and AMD), NVIDIA GPU via nvidia-smi power draw. AMD/Intel GPUs are not supported yet. Sensor status is on the Dashboard.")
 	hw.Wrapping = fyne.TextWrapWord
 	exp := widget.NewLabel("Export: the history lives in ~/.local/share/energy-tracker/energy.db (SQLite). Use `energy-tracker export` for CSV.")
 	exp.Wrapping = fyne.TextWrapWord
-	return &settingsTab{be: be, content: container.NewVScroll(container.NewVBox(form, save, msg, widget.NewSeparator(), hw, exp))}
+	return &settingsTab{be: be, content: container.NewVScroll(container.NewVBox(form, save, msg, widget.NewSeparator(), totalsBox, widget.NewSeparator(), hw, exp))}
 }
