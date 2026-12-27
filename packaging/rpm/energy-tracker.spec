@@ -9,7 +9,7 @@ Source1: energy-tracker.service
 Source2: energy-tracker.desktop
 Source9: energy-tracker.svg
 Source8: LICENSE
-Source3: energy-tracker-rapl.conf
+Source3: energy-tracker.1
 Source4: README.md
 Source5: energy-tracker.preset
 BuildRequires: gcc, golang, pkgconf-pkg-config, systemd-rpm-macros
@@ -28,7 +28,7 @@ install -Dm644 %{SOURCE1} %{buildroot}%{_userunitdir}/energy-tracker.service
 install -Dm644 %{SOURCE2} %{buildroot}%{_datadir}/applications/energy-tracker.desktop
 install -Dm644 %{SOURCE8} %{buildroot}%{_licensedir}/energy-tracker/LICENSE
 install -Dm644 %{SOURCE9} %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/energy-tracker.svg
-install -Dm644 %{SOURCE3} %{buildroot}%{_docdir}/energy-tracker/energy-tracker-rapl.conf.example
+install -Dm644 %{SOURCE3} %{buildroot}%{_mandir}/man1/energy-tracker.1
 install -Dm644 %{SOURCE4} %{buildroot}%{_docdir}/energy-tracker/README.md
 install -Dm644 %{SOURCE5} %{buildroot}%{_prefix}/lib/systemd/user-preset/90-energy-tracker.preset
 %post
@@ -42,4 +42,5 @@ install -Dm644 %{SOURCE5} %{buildroot}%{_prefix}/lib/systemd/user-preset/90-ener
 %{_prefix}/lib/systemd/user-preset/90-energy-tracker.preset
 %{_datadir}/applications/energy-tracker.desktop
 %{_datadir}/icons/hicolor/scalable/apps/energy-tracker.svg
+%{_mandir}/man1/energy-tracker.1*
 %{_docdir}/energy-tracker/*

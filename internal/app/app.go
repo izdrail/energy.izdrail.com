@@ -32,7 +32,7 @@ func DiscoverSensors(powercap string) (s []hw.Sensor, warnings []string) {
 	rapl, bad := hw.DiscoverRAPL(powercap)
 	s = append(s, rapl...)
 	for _, b := range bad {
-		warnings = append(warnings, "CPU RAPL unreadable ("+b+"). Install the optional udev/tmpfiles rule from the README.")
+		warnings = append(warnings, "CPU RAPL unreadable ("+b+"). Use Fix CPU access, or run: sudo energy-tracker rapl-setup $(id -u).")
 	}
 	if len(rapl) == 0 && len(bad) == 0 {
 		warnings = append(warnings, "No RAPL powercap zones found: CPU energy is unavailable on this machine.")

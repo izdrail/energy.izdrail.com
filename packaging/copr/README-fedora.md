@@ -1,6 +1,6 @@
 # Fedora packaging hand-off (files go in packaging/ upstream)
 Licenses: code MIT (spec, metainfo project_license); packager name and email in %changelog are set.
-Also needed upstream: packaging/energy-tracker.metainfo.xml, packaging/energy-tracker-rapl.conf (exists as Source3 today), an icon (energy-tracker.svg/png, install to hicolor), and a Fedora CI job (container, rpmbuild, install, start daemon, check socket).
+Also needed upstream: packaging/energy-tracker.metainfo.xml, packaging/energy-tracker.1 (man page), an icon (energy-tracker.svg/png, install to hicolor), and a Fedora CI job (container, rpmbuild, install, start daemon, check socket). RAPL access is the per-user `energy-tracker rapl-setup UID` opt-in; the package ships no group and no tmpfiles rule.
 
 ## Build the vendor tarball (once per release)
     git archive --prefix=energy.izdrail.com-0.1.2/ -o energy.izdrail.com-0.1.2.tar.gz v0.1.2
