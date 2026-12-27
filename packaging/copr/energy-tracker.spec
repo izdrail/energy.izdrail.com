@@ -63,7 +63,7 @@ go test -mod=vendor -tags nogui ./... || :
 %{_datadir}/applications/energy-tracker.desktop
 %{_datadir}/icons/hicolor/scalable/apps/energy-tracker.svg
 %{_metainfodir}/izdrail.energy_tracker.metainfo.xml
-%{_mandir}/man1/energy-tracker.1
+%{_mandir}/man1/energy-tracker.1*
 
 %changelog
 * Sun Dec 27 2026 Stefan Bogdanescu <bogdan.izdrail@gmail.com> - 0.1.2-3

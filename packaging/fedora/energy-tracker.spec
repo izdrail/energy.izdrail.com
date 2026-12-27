@@ -20,7 +20,7 @@ URL:            %{forgeurl}
 Source0:        %{forgesource}
 # Source1 is generated, not published. From the unpacked Source0 tree, go-vendor-tools'
 #   go_vendor_archive create energy-tracker.spec
-# runs `go mod vendor` and writes energy-tracker-%{version}-vendor.tar.bz2 containing
+# runs `go mod vendor` and writes energy-tracker-<version>-vendor.tar.bz2 containing
 # vendor/. scripts/vendor-archive.sh does the same by hand for environments without
 # go-vendor-tools. Either way it is regenerated at the released version, so it always
 # matches Source0.
@@ -101,7 +101,7 @@ appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/*.metainfo.xml
 %{_datadir}/applications/energy-tracker.desktop
 %{_datadir}/icons/hicolor/scalable/apps/energy-tracker.svg
 %{_metainfodir}/izdrail.energy_tracker.metainfo.xml
-%{_mandir}/man1/energy-tracker.1
+%{_mandir}/man1/energy-tracker.1*
 %license %{_licensedir}/%{name}/fonts/LICENSE-OFL-1.1-Noto-Inter.txt
 %license %{_licensedir}/%{name}/fonts/LICENSE-DejaVu-Powerline.txt
 
