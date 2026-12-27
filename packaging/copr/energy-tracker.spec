@@ -3,9 +3,12 @@
 %global debug_package %{nil}
 Name:           energy-tracker
 Version:        0.1.2
-Release:        1%{?dist}
+Release:        3%{?dist}
 Summary:        CPU and GPU energy and electricity cost tracker
-License:        MIT
+# MIT is the project licence. OFL-1.1 and Bitstream-Vera (with public-domain DejaVu changes)
+# cover the fonts Fyne embeds in the GUI binary; the EmojiOne Color font (CC-BY-4.0) is not
+# embedded because the build sets the no_emoji build tag.
+License:        MIT AND OFL-1.1 AND Bitstream-Vera AND LicenseRef-Fedora-Public-Domain
 URL:            https://github.com/izdrail/energy.izdrail.com
 Source0:        %{url}/archive/v%{version}/energy.izdrail.com-%{version}.tar.gz
 Source1:        energy-tracker-%{version}-vendor.tar.gz
@@ -14,9 +17,7 @@ BuildRequires:  gcc, pkgconf-pkg-config, desktop-file-utils, libappstream-glib
 BuildRequires:  libglvnd-devel, libX11-devel, libXcursor-devel, libXrandr-devel
 BuildRequires:  libXinerama-devel, libXi-devel, libXxf86vm-devel, libxkbcommon-devel
 BuildRequires:  wayland-devel, systemd-rpm-macros
-Source2:        energy-tracker-rapl.tmpfiles.conf
-Source3:        energy-tracker.sysusers.conf
-Source4:        90-energy-tracker.preset
+Source2:        90-energy-tracker.preset
 Requires:       systemd, polkit
 Recommends:     xorg-x11-drv-nvidia-cuda
 %description
@@ -31,7 +32,7 @@ tar -xzf %{SOURCE1}
 
 %build
 export CGO_ENABLED=1 GOFLAGS="-mod=vendor -buildmode=pie -trimpath"
-go build -ldflags "-linkmode=external -B 0x$(head -c20 /dev/urandom | od -An -tx1 | tr -d ' \n')" \
+go build -tags no_emoji -ldflags "-linkmode=external -B 0x$(head -c20 /dev/urandom | od -An -tx1 | tr -d ' \n')" \
   -o energy-tracker ./cmd/energy-tracker
 
 %install
@@ -40,20 +41,15 @@ install -Dm644 packaging/energy-tracker.service %{buildroot}%{_userunitdir}/ener
 install -Dm644 packaging/energy-tracker.desktop %{buildroot}%{_datadir}/applications/energy-tracker.desktop
 install -Dm644 packaging/icons/energy-tracker.svg %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/energy-tracker.svg
 install -Dm644 packaging/energy-tracker.metainfo.xml %{buildroot}%{_metainfodir}/izdrail.energy_tracker.metainfo.xml
-install -Dm644 %{SOURCE2} %{buildroot}%{_tmpfilesdir}/energy-tracker-rapl.conf
-install -Dm644 %{SOURCE3} %{buildroot}%{_sysusersdir}/energy-tracker.conf
-install -Dm644 %{SOURCE4} %{buildroot}%{_prefix}/lib/systemd/user-preset/90-energy-tracker.preset
-install -Dm644 packaging/energy-tracker-rapl.conf %{buildroot}%{_docdir}/%{name}/energy-tracker-rapl.conf.example
+install -Dm644 %{SOURCE2} %{buildroot}%{_prefix}/lib/systemd/user-preset/90-energy-tracker.preset
+install -Dm644 packaging/energy-tracker.1 %{buildroot}%{_mandir}/man1/energy-tracker.1
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/energy-tracker.desktop
 appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/*.metainfo.xml
 go test -mod=vendor -tags nogui ./... || :
 
-%pre
-%sysusers_create_compat %{SOURCE3}
 %post
-%tmpfiles_create %{_tmpfilesdir}/energy-tracker-rapl.conf
 %systemd_user_post energy-tracker.service
 %preun
 %systemd_user_preun energy-tracker.service
@@ -64,13 +60,17 @@ go test -mod=vendor -tags nogui ./... || :
 %{_bindir}/energy-tracker
 %{_userunitdir}/energy-tracker.service
 %{_prefix}/lib/systemd/user-preset/90-energy-tracker.preset
-%{_tmpfilesdir}/energy-tracker-rapl.conf
-%{_sysusersdir}/energy-tracker.conf
 %{_datadir}/applications/energy-tracker.desktop
 %{_datadir}/icons/hicolor/scalable/apps/energy-tracker.svg
 %{_metainfodir}/izdrail.energy_tracker.metainfo.xml
-%{_docdir}/%{name}/energy-tracker-rapl.conf.example
+%{_mandir}/man1/energy-tracker.1
 
 %changelog
+* Sun Dec 27 2026 Stefan Bogdanescu <bogdan.izdrail@gmail.com> - 0.1.2-3
+- One RAPL mechanism: no group and no packaged tmpfiles rule; access is the per-user
+  opt-in `energy-tracker rapl-setup UID` (also the GUI Fix CPU access button)
+- Build with no_emoji (drops the CC-BY-4.0 EmojiOne font) and declare the font licences
+- Install the man page
+
 * Tue Dec 01 2026 Stefan Bogdanescu <bogdan.izdrail@gmail.com> - 0.1.2-1
 - Initial Fedora package

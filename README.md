@@ -65,7 +65,18 @@ Package: `sudo apt install ./energy-tracker_0.1.0_amd64.deb`, then `systemctl --
 
 ## Permissions (CPU energy)
 
-Linux restricts `energy_uj` to root (a response to the PLATYPUS power side-channel). Without access the app shows "CPU RAPL unreadable" and a **Fix CPU access** button on the dashboard. The button asks for your admin password (polkit/pkexec), then runs `energy-tracker rapl-setup <your uid>` as root: it writes `/etc/tmpfiles.d/energy-tracker-rapl.conf` (top-level `intel-rapl:N` / `amd-rapl:N` counters only, owned by your user, mode 0400), applies it immediately and restarts the daemon. No re-login needed. Undo: delete that file and reboot. Manual alternative: `sudo energy-tracker rapl-setup $(id -u)`. Never run the GUI as root.
+Linux restricts `energy_uj` to root (a response to the PLATYPUS power side-channel). Installing
+the package changes no permissions. Without access the app shows "CPU RAPL unreadable" and a
+**Fix CPU access** button on the dashboard.
+
+There is one opt-in mechanism, `energy-tracker rapl-setup <uid>`. The button asks for your admin
+password (polkit/pkexec) and runs it as root for you; the manual equivalent is
+`sudo energy-tracker rapl-setup $(id -u)`. It writes `/etc/tmpfiles.d/energy-tracker-rapl.conf`
+(top-level `intel-rapl:N` / `amd-rapl:N` counters only), makes those counters readable by that one
+user (mode 0400, owner that uid), applies the rule immediately and restarts the daemon. No group
+and no re-login needed. This relaxes the PLATYPUS mitigation for that user, so only opt in if you
+accept that. Undo: `sudo rm /etc/tmpfiles.d/energy-tracker-rapl.conf` and reboot (or chown the
+counters back to root and chmod 400 them). Never run the GUI as root.
 
 ## Background service
 
@@ -100,20 +111,21 @@ the user service before removal. The tarball's install/uninstall scripts target
 
 ### Optional RAPL permissions on Fedora
 
-Only opt in if you accept granting local users in a dedicated group access to
-CPU energy counters (power side-channel implications):
+The package ships no group and no tmpfiles rule, so installing it never changes
+permissions. CPU counters are an explicit per-user opt-in with the same one
+mechanism as everywhere else:
 
 ```
-sudo groupadd -f energytracker
-sudo usermod -aG energytracker "$USER"
-sudo cp /usr/share/doc/energy-tracker/energy-tracker-rapl.conf.example /etc/tmpfiles.d/energy-tracker-rapl.conf
-sudo systemd-tmpfiles --create /etc/tmpfiles.d/energy-tracker-rapl.conf
+sudo energy-tracker rapl-setup $(id -u)     # or the Fix CPU access button in the GUI
 ```
 
-Log out/in for group membership. Sensor paths depend on hardware; inspect
-`energy-tracker probe` and `/sys/class/powercap` before adapting the example.
-No permissions are changed by package install. Remove the opt-in rule and reboot
-to undo permissions. Never run the GUI as root just to read RAPL.
+It writes `/etc/tmpfiles.d/energy-tracker-rapl.conf`, makes the top-level package
+counters readable by your uid only (mode 0400), applies it and restarts the
+daemon; no re-login is needed. This relaxes the PLATYPUS power side-channel
+mitigation for your user, so opt in only if you accept that. Inspect
+`energy-tracker probe` and `/sys/class/powercap` if the counters look wrong.
+Undo with `sudo rm /etc/tmpfiles.d/energy-tracker-rapl.conf` and a reboot. Never
+run the GUI as root just to read RAPL.
 
 SELinux: keep enforcing enabled. A container smoke test does not establish that a
 real Fedora desktop policy permits every sensor or service action. If access is

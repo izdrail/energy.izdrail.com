@@ -1,0 +1,74 @@
+.TH ENERGY-TRACKER 1 "2026-12-27" "energy-tracker 0.1.2" "User Commands"
+.SH NAME
+energy-tracker \- record CPU and GPU energy use and price it at your electricity tariff
+.SH SYNOPSIS
+.B energy-tracker
+.RI [ command ]
+.SH DESCRIPTION
+.B energy-tracker
+samples the CPU package energy counters (RAPL) and NVIDIA GPUs through
+.BR nvidia-smi ,
+prices the measured energy at the configured tariff, and keeps the history in a
+local SQLite database.
+A systemd user service runs the sampler in the background and the GUI shows the
+dashboard, analytics, prices and settings.
+Sensors that cannot be read are reported as unavailable instead of guessed.
+.PP
+Run without arguments it starts the background sampler, which is what the user
+service does.
+.SH COMMANDS
+.TP
+.B daemon
+Run the background sampler in the foreground (this is what
+.B energy-tracker.service
+starts).
+.TP
+.B gui
+Open the graphical window. Never run the GUI as root.
+.TP
+.B doctor
+Explain why the background service is not running and try to start it.
+.TP
+.B probe
+Print the discovered sensors and one reading from each.
+.TP
+.B export
+Write the recorded sessions to standard output as CSV.
+.TP
+.BI "rapl-setup " uid
+Run as root only. Opt in to reading CPU energy counters for one user: write
+.IR /etc/tmpfiles.d/energy-tracker-rapl.conf ,
+apply it and let that user read the top-level package counters. The
+.B "Fix CPU access"
+button in the GUI runs this through polkit, so the command rarely needs to be
+typed.
+.SH FILES
+.TP
+.I ~/.config/energy-tracker/config.json
+Tariff, currency, sampling interval, retention and other settings.
+.TP
+.I ~/.local/share/energy-tracker/energy.db
+Recorded energy and cost history.
+.TP
+.I /etc/tmpfiles.d/energy-tracker-rapl.conf
+Optional, written only by
+.BR "rapl-setup" .
+Delete it and reboot to undo.
+.SH PERMISSIONS
+Linux restricts the RAPL
+.I energy_uj
+counters to root because they expose a power side channel (PLATYPUS).
+Installing the package changes no permissions.
+Access is an explicit per-user opt-in: either the
+.B "Fix CPU access"
+button or
+.B energy-tracker rapl-setup
+run as root. It makes the package counters readable by that one user (mode
+0400) and takes effect without a re-login.
+Undo with
+.B rm /etc/tmpfiles.d/energy-tracker-rapl.conf
+followed by a reboot, or by restoring root ownership of the counters.
+.SH SEE ALSO
+.BR systemd-tmpfiles (8),
+.BR pkexec (1),
+.BR nvidia-smi (1)

@@ -143,12 +143,15 @@ func waitUp(sock string, wait time.Duration) bool {
 }
 
 // RAPLRule builds the tmpfiles.d rule that makes the package-level RAPL counters readable by uid.
-// The counters become owned by that user (mode 0400), which takes effect immediately and needs no
-// re-login. Only top-level intel-rapl:N / amd-rapl:N energy counters are touched.
+// This is the only permission mechanism the project has: an explicit per-user opt-in, never
+// something the package applies at install time. The counters become owned by that user
+// (mode 0400), which takes effect immediately and needs no re-login or group membership.
+// Only top-level intel-rapl:N / amd-rapl:N energy counters are touched.
 func RAPLRule(powercap string, uid int) (string, int) {
 	var b strings.Builder
-	b.WriteString("# Written by `energy-tracker rapl-setup`. Lets one user read CPU package energy counters.\n")
-	b.WriteString("# Linux restricts these to root (PLATYPUS power side-channel). Delete this file and reboot to undo.\n")
+	b.WriteString("# Written by `energy-tracker rapl-setup` at the user's request. Lets one user read CPU package energy counters.\n")
+	b.WriteString("# Linux restricts these to root (PLATYPUS power side-channel); this relaxes that for this uid only.\n")
+	b.WriteString("# Delete this file and reboot to undo.\n")
 	n := 0
 	for _, pat := range []string{"intel-rapl:*", "amd-rapl:*"} {
 		m, _ := filepath.Glob(filepath.Join(powercap, pat))
