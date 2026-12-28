@@ -8,7 +8,7 @@ mkdir -p dist
 go vet ./...
 go test ./... -race -count=1
 CGO_ENABLED=1 go build -trimpath -o dist/energy-tracker ./cmd/energy-tracker
-VERSION=${VERSION:-0.1.2} scripts/package-rpm.sh
+VERSION=${VERSION:-0.1.3} scripts/package-rpm.sh
 rpm=$(find dist -name '*.rpm' | head -1)
 if rpm -q energy-tracker >/dev/null 2>&1; then
   dnf reinstall -y "./$rpm"

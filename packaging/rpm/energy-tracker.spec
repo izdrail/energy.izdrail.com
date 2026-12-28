@@ -1,5 +1,5 @@
 Name: energy-tracker
-Version: %{?pkgversion}%{!?pkgversion:0.1.2}
+Version: %{?pkgversion}%{!?pkgversion:0.1.3}
 Release: 1%{?dist}
 Summary: CPU and GPU energy and electricity cost tracker
 License: MIT

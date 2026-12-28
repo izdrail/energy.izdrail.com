@@ -4,7 +4,7 @@
 # Run at the released version, so the archive matches Source0.
 set -eu
 cd "$(dirname "$0")/.."
-version=${VERSION:-0.1.2}
+version=${VERSION:-0.1.3}
 go mod vendor
 tar -cjf "energy-tracker-$version-vendor.tar.bz2" vendor
 echo "wrote energy-tracker-$version-vendor.tar.bz2"

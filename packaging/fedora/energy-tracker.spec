@@ -4,10 +4,10 @@
 %global tag             v%{version}
 %global gomodulesmode   GO111MODULE=on
 %global forgeurl        https://github.com/izdrail/energy.izdrail.com
-Version:                0.1.2
+Version:                0.1.3
 %gometa -L -f
 Name:           energy-tracker
-Release:        3%{?dist}
+Release:        1%{?dist}
 Summary:        CPU and GPU energy and electricity cost tracker
 # MIT is the project licence. The long expression is the go_vendor_license result for the
 # vendor archive (Source1). Its last two terms are not from that scan: they cover the fonts
@@ -106,6 +106,12 @@ appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/*.metainfo.xml
 %license %{_licensedir}/%{name}/fonts/LICENSE-DejaVu-Powerline.txt
 
 %changelog
+* Mon Dec 28 2026 Stefan Bogdanescu <bogdan.izdrail@gmail.com> - 0.1.3-1
+- Update to upstream 0.1.3: the README no longer documents a group or a packaged
+  tmpfiles rule for RAPL access, and the application warning names the per-user
+  opt-in `energy-tracker rapl-setup UID`
+- No other packaging changes; Source1 regenerated at 0.1.3
+
 * Sun Dec 27 2026 Stefan Bogdanescu <bogdan.izdrail@gmail.com> - 0.1.2-3
 - Cover the Fyne-embedded fonts in License (OFL-1.1, Bitstream Vera, public-domain DejaVu
   changes), build with no_emoji to drop the CC-BY-4.0 EmojiOne font, and ship the font

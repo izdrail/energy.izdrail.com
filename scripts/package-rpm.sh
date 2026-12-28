@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-version=${VERSION:-0.1.2}
+version=${VERSION:-0.1.3}
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 mkdir -p "$root/SOURCES" "$root/SPECS" dist
